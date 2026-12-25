@@ -143,7 +143,7 @@ async function detailDelta(page,withShot){
  const candidateText=await candidate.innerText();
  assert.match(candidateText,/Возможная идентификация \(не доказана\)/u);
  assert.match(candidateText,/Сыряный Ефим Иосифович/u);assert.match(candidateText,/\b1919\b/u);assert.match(candidateText,/1938\D+1939/u);
- const source='https://www.teatrskazka.com/Raznoe/RVK/Voroshilovgradskaja/RVK_StanichnoLuganskij.html';
+ const source='https://pamyat-naroda.ru/heroes/memorial-chelovek_dopolnitelnoe_donesenie72428594/';
  assert.equal(await candidate.locator('a.source-link').getAttribute('href'),source,'candidate primary route link');
  assert.equal(await candidate.locator('a.source-link').getAttribute('rel'),'noopener noreferrer');
  if(withShot)sample('v11-sheet',await page.screenshot({type:'jpeg',quality:68}));
