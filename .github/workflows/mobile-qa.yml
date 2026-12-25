@@ -2,7 +2,7 @@ name: Public mobile QA
 on:
   push:
     branches: [main]
-    paths: ['index.html','graph.json','app.js','tree.js','style.css','tree.css','.github/workflows/mobile-qa.yml','.github/scripts/mobile-qa.cjs']
+    paths: ['index.html','graph.json','app.js','tree.js','style.css','tree.css','.github/workflows/mobile-qa.yml','.github/scripts/mobile-qa-v11.cjs']
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,4 +22,4 @@ jobs:
       - name: Test deployed public site
         env:
           PUBLIC_URL: https://wiveeia.github.io/WiveeFamilyRoots/
-        run: node .github/scripts/mobile-qa.cjs
+        run: node .github/scripts/mobile-qa-v11.cjs

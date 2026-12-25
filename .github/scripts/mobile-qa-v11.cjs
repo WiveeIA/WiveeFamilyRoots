@@ -1,0 +1,232 @@
+'use strict';
+// V1.1 delta-only browser acceptance. Chrome runs on GitHub Actions, never
+// on a real Android device; no private archive inputs nor network writes.
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const crypto=require('node:crypto');
+const base=new URL(process.env.PUBLIC_URL);
+if(!base.pathname.endsWith('/'))base.pathname+='/';
+const sha=x=>crypto.createHash('sha256').update(x).digest('hex');
+const sizes=[[320,640],[360,812],[375,812],[390,844],[412,915],[480,960]];
+const checks=[];
+const pause=ms=>new Promise(r=>setTimeout(r,ms));
+const fileNames=['index.html','app.js','style.css','tree.js','tree.css','graph.json'];
+const data=JSON.parse(fs.readFileSync('graph.json','utf8'));
+const nodes=data.nodes, edges=data.edges;
+const byId=new Map(nodes.map(n=>[n.id,n]));
+const family=nodes.filter(n=>n.status==='FAMILY_REPORTED');
+const hypotheses=nodes.filter(n=>n.status==='HYPOTHESIS');
+const slots=nodes.filter(n=>n.status==='UNKNOWN_IDENTITY');
+const knownName=n=>String(n.name||n.label||'').trim();
+const root=family.find(n=>n.line==='root');
+const parents=edges.filter(e=>e.from===root?.id&&e.kind==='CHILD_OF').map(e=>byId.get(e.to));
+const grandfather=family.find(n=>n.name==='Сыряный Евгений Ефимович');
+const ancestor=family.find(n=>n.name==='Сыряный Ефим Осипович');
+const unknownEdge=edges.find(e=>e.kind==='UNKNOWN_PARENT'&&byId.get(e.from)?.status==='FAMILY_REPORTED'&&byId.get(e.from)?.name);
+const slotChild=unknownEdge&&byId.get(unknownEdge.from);
+const slotNode=unknownEdge&&byId.get(unknownEdge.to);
+const outsideUrl=url=>{if(url.startsWith('data:'))return false;try{const u=new URL(url);return u.origin!==base.origin||!u.pathname.startsWith(base.pathname);}catch{return true;}};
+const card=(page,id)=>page.locator('.tree-person[data-id="'+id+'"]');
+const expectedKeys=['id','label','name','role','relation','years','details','status','line','x','y','collapsedByDefault'];
+function preflight(){
+ assert.deepEqual([nodes.length,family.length,hypotheses.length,slots.length],[36,18,2,16],'node identity denominator');
+ assert.equal(byId.size,36,'duplicate opaque ID');
+ assert.equal(edges.length,35,'edge denominator');
+ assert.deepEqual([data.stats.persons,data.stats.relations,data.stats.hypotheses,data.stats.unknownPositions],[18,17,2,16]);
+ assert.equal(edges.filter(e=>e.status==='FAMILY_REPORTED').length,17);
+ assert.equal(edges.filter(e=>e.status==='HYPOTHESIS').length,2);
+ assert.equal(edges.filter(e=>e.status==='UNKNOWN_IDENTITY'&&e.kind==='UNKNOWN_PARENT').length,16);
+ assert(edges.every(e=>byId.has(e.from)&&byId.has(e.to)&&e.from!==e.to),'dangling/self edge');
+ const seen=new Set([root.id]);for(let i=0;i<nodes.length;i++)for(const e of edges){if(seen.has(e.from)||seen.has(e.to)){seen.add(e.from);seen.add(e.to);}}
+ assert.equal(seen.size,36,'not one connected graph');
+ assert.equal(parents.length,2,'home: root and both known parents');
+ assert(parents.every(n=>n.status==='FAMILY_REPORTED'));
+ assert(grandfather&&ancestor,'owner-approved known ancestor names missing');
+ assert.equal(family.some(n=>n.name==='Сыряный Ефим Иосифович'),false,'historical candidate conflated with a family person');
+ assert(slotChild&&slotNode,'known person with a missing parent position required');
+ assert(slots.every(n=>n.collapsedByDefault===true),'missing parent positions default collapsed');
+ assert(family.concat(hypotheses).every(n=>!n.collapsedByDefault),'existing people incorrectly hidden as unknown');
+ assert(nodes.every(n=>Object.keys(n).every(k=>expectedKeys.includes(k))),'non-allowlisted data field in public node');
+ // User approved full known names, but did not authorize publication of
+ // contacts, exact addresses, medical history or exact dates of living people.
+ // Research-update dates are permitted; examine personal nodes only.
+ const exactDate=/(?:\b\d{4}-\d{1,2}-\d{1,2}\b|\b\d{1,2}[./]\d{1,2}[./]\d{2,4}\b|\b\d{1,2}\s+(?:января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря))/iu;
+ const privateText=/[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}|(?:\+7|8)[ -]?\(?\d{3}\)?[ -]?\d{3}[ -]?\d{2}[ -]?\d{2}|(?:ул\.|улица|квартира|кв\.|дом\s+\d+|номер\s+паспорта|диагноз|медицинск|причин[аы]\s+смерти|болезнь|болел|перен[её]с\s+операц|детдом|детский\s+дом|телефон|адрес\s+проживания)/iu;
+ const deceasedRecordedBirth='Записанная дата рождения: 1 января. Год и фактическая дата не установлены.';
+ for(const n of nodes){
+  const details=n===grandfather&&Array.isArray(n.details)?n.details.filter(x=>x!==deceasedRecordedBirth):n.details;
+  const personal=JSON.stringify([n.label,n.name,n.role,n.relation,n.years,details]);
+  assert(!exactDate.test(personal),'exact personal date in public node');assert(!privateText.test(personal),'sensitive detail in public node');
+ }
+ assert(/2024\D+2025/u.test(JSON.stringify([grandfather.years,grandfather.details])),'approximate death-year range missing');
+ const lead=(data.historicalLeads||[]).find(n=>n.name==='Сыряный Ефим Иосифович');
+ assert(lead&&lead.status==='HYPOTHESIS'&&lead.relatedId===ancestor.id&&!byId.has(lead.id),'separate historical candidate missing/conflated');
+ assert(/1938\D+1939/u.test(JSON.stringify([lead.text,lead.details])),'historical conscription years missing');
+ assert(!/\b1919\b/u.test(JSON.stringify([ancestor.years,ancestor.details])),'historical candidate year copied into family ancestor');
+ assert(Object.keys(data).every(k=>['title','subtitle','updated','nodes','edges','discoveries','stats','historicalLeads'].includes(k)),'unexpected public data field');
+ return {persons:18,hypotheses:2,unknownSlots:16,edges:35,privacy:'PASS_SCOPED_PUBLIC_FIELDS'};
+}
+async function waitPublished(){
+ const end=Date.now()+150000;
+ while(Date.now()<end){
+  try{const matches=await Promise.all(fileNames.map(async f=>{
+   const r=await fetch(new URL(f,base),{cache:'no-store',redirect:'follow'});
+   if(!r.ok||outsideUrl(r.url))return false;
+   return sha(Buffer.from(await r.arrayBuffer()))===sha(fs.readFileSync(f));
+  }));
+  if(matches.every(Boolean))return Object.fromEntries(fileNames.map(f=>[f,sha(fs.readFileSync(f))]));
+  }catch{}
+  await pause(10000);
+ }
+ throw Error('Published bytes did not match checkout in 150 s');
+}
+function sample(name,png){const b64=png.toString('base64');for(let i=0;i<b64.length;i+=12000)console.log('SCREENSHOT '+name+' '+(i/12000)+' '+b64.slice(i,i+12000));console.log('SCREENSHOT_SHA256 '+name+' '+sha(png)+' '+png.length);}
+async function visualAudit(page){
+ return page.evaluate(()=>{
+  const stage=document.getElementById('stage').getBoundingClientRect();
+  const c=[...document.querySelectorAll('.tree-person:not([hidden])')];
+  let overlaps=0,clippedNames=0,clippedCards=0;
+  const boxes=c.map(e=>{const r=e.getBoundingClientRect();return {id:e.dataset.id,x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,bottom:r.bottom};});
+  for(let i=0;i<boxes.length;i++)for(let j=i+1;j<boxes.length;j++){const a=boxes[i],b=boxes[j];if(Math.min(a.right,b.right)-Math.max(a.x,b.x)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.y,b.y)>1)overlaps++;}
+  for(const e of c){const name=e.querySelector('.tree-person-name');if(!name||name.scrollWidth>name.clientWidth+1||name.scrollHeight>name.clientHeight+1)clippedNames++;
+   if(e.scrollWidth>e.clientWidth+1||e.scrollHeight>e.clientHeight+1)clippedCards++;}
+  const controls=[...document.querySelectorAll('.bottom-nav button,.view-controls button,.legend button,#fullscreen')];
+  const taps=controls.map(e=>[e.getBoundingClientRect().width,e.getBoundingClientRect().height]);
+  return {w:innerWidth,scroll:document.documentElement.scrollWidth,body:document.body.scrollWidth,stage:{x:stage.x,y:stage.y,right:stage.right,bottom:stage.bottom},boxes,overlaps,clippedNames,clippedCards,taps,zoom:publicTreeController.getView().scale};
+ });
+}
+const inside=(box,stage)=>!!box&&box.x>=stage.x-1&&box.y>=stage.y-1&&box.right<=stage.right+1&&box.bottom<=stage.bottom+1;
+function assertVisual(result){
+ assert(result.scroll<=result.w&&result.body<=result.w,'horizontal overflow');
+ assert.equal(result.overlaps,0,'long-card overlap');
+ assert.equal(result.clippedNames,0,'long-name text overflow');
+ assert.equal(result.clippedCards,0,'card content overflow');
+ assert(result.taps.every(a=>a[0]>=47.5&&a[1]>=47.5),'nav/control tap targets');
+}
+async function searchOpen(page,n){
+ await page.locator('[data-panel="search"]').click();
+ await page.locator('#search-input').fill(knownName(n));
+ const hit=page.locator('#search-results [data-search-id="'+n.id+'"]');
+ await hit.waitFor({state:'visible'});await hit.click();
+ await page.locator('#person-sheet').waitFor({state:'visible'});
+ assert.equal((await page.locator('#sheet-title').innerText()).trim(),knownName(n),'full name sheet title');
+ assert.equal(await page.locator('#sheet-body .tree-sheet-status').getAttribute('data-status'),n.status,'sheet epistemic status');
+}
+async function closePreserves(page){
+ const before=await page.evaluate(()=>publicTreeController.getView());
+ const close=await page.locator('#sheet-close').boundingBox();
+ assert(close&&close.width>=47.5&&close.height>=47.5,'detail close tap target');
+ const vp=page.viewportSize();
+ assert(close.x>=-1&&close.y>=-1&&close.x+close.width<=vp.width+1&&close.y+close.height<=vp.height+1,'detail close onscreen');
+ await page.locator('#sheet-close').click();await page.locator('#person-sheet').waitFor({state:'hidden'});
+ const after=await page.evaluate(()=>publicTreeController.getView());
+ for(const key of ['x','y','scale'])assert.equal(after[key],before[key],'sheet close changes camera '+key);
+ return after;
+}
+async function detailDelta(page,withShot){
+ // A previously collapsed known ancestor can be found by full name and centered.
+ await page.locator('[data-panel="people"]').click();
+ assert.equal(await page.locator('#people-list .list-card').count(),20,'unknown positions must not count in family list');
+ await page.locator('#toggle-mother').click();assert.equal(await page.locator('#toggle-mother').getAttribute('aria-expanded'),'false');
+ await page.locator('#panel-close').click();
+ await searchOpen(page,ancestor);
+ assert.equal((await page.evaluate(()=>publicTreeController.getView())).collapsed.includes('mother'),false,'search did not reopen ancestor branch');
+ assert.equal((await card(page,ancestor.id).locator('.tree-person-name').innerText()).trim(),ancestor.name);
+ assert.match(await page.locator('#sheet-body .tree-sheet-status').innerText(),/Со слов семьи/u);
+ assert(!/\b1919\b/u.test(await card(page,ancestor.id).innerText()),'historical candidate year in P16 card');
+ assert(!/\b1919\b/u.test(await page.locator('#sheet-body .tree-sheet-meta').innerText()),'historical candidate year in P16 life metadata');
+ const candidate=page.locator('#sheet-body .tree-historical-leads');
+ assert.equal(await candidate.getAttribute('data-status'),'HYPOTHESIS');
+ const candidateText=await candidate.innerText();
+ assert.match(candidateText,/Возможная идентификация \(не доказана\)/u);
+ assert.match(candidateText,/Сыряный Ефим Иосифович/u);assert.match(candidateText,/\b1919\b/u);assert.match(candidateText,/1938\D+1939/u);
+ const source='https://www.teatrskazka.com/Raznoe/RVK/Voroshilovgradskaja/RVK_StanichnoLuganskij.html';
+ assert.equal(await candidate.locator('a.source-link').getAttribute('href'),source,'candidate primary route link');
+ assert.equal(await candidate.locator('a.source-link').getAttribute('rel'),'noopener noreferrer');
+ if(withShot)sample('v11-sheet',await page.screenshot({type:'jpeg',quality:68}));
+ await closePreserves(page);
+ await page.locator('[data-panel="discoveries"]').click();
+ const leads=await page.locator('#historic-leads').innerText();
+ assert.match(leads,/Сыряный Ефим Иосифович/u);assert.match(leads,/1938\D+1939/u);assert.match(leads,/не установлены|не установлено/u);
+ await page.locator('#panel-close').click();
+ // Hypothesis is never styled or described as a documented/family fact.
+ const possible=hypotheses[0];
+ await searchOpen(page,possible);
+ assert.match(await page.locator('#sheet-body .tree-sheet-status').innerText(),/Гипотеза/u);
+ await closePreserves(page);
+ // Unknown parent starts hidden and is exposed by one explicit generation action.
+ const before=await page.evaluate(()=>publicTreeController.getView());
+ assert.equal(before.revealedIds.length,0);
+ assert.equal(await card(page,slotNode.id).isVisible(),false);
+ await searchOpen(page,slotChild);
+ const reveal=page.locator('#sheet-body [data-reveal-ancestor="'+slotNode.id+'"]');
+ await reveal.waitFor({state:'visible'});
+ assert.equal(await reveal.getAttribute('aria-expanded'),'false');
+ await reveal.click();
+ await card(page,slotNode.id).waitFor({state:'visible'});
+ const one=await page.evaluate(()=>publicTreeController.getView());
+ assert.deepEqual(one.revealedIds,[slotNode.id],'not a one-generation reveal');
+ assert.equal(one.visibleIds.filter(id=>!before.visibleIds.includes(id)).length,1);
+ assert.equal(await page.locator('.tree-person[data-status="UNKNOWN_IDENTITY"]:not([hidden])').count(),1);
+ assert.equal(await card(page,slotNode.id).getAttribute('data-status'),'UNKNOWN_IDENTITY');
+ const unknownLine=page.locator('.tree-edge-unknown[data-from="'+slotChild.id+'"][data-to="'+slotNode.id+'"]');
+ assert.equal(await unknownLine.count(),1,'unknown relationship not neutral/dotted');
+ assert.match(await card(page,slotNode.id).locator('.tree-person-status').innerText(),/не установлена/u);
+ const slotBox=await card(page,slotNode.id).boundingBox(),stageBox=await page.locator('#stage').boundingBox();
+ assert(slotBox&&stageBox&&Math.abs(slotBox.x+slotBox.width/2-stageBox.x-stageBox.width/2)<2&&Math.abs(slotBox.y+slotBox.height/2-stageBox.y-stageBox.height/2)<2,'revealed slot not centered');
+ await card(page,slotNode.id).click();
+ await page.locator('#person-sheet').waitFor({state:'visible'});
+ assert.equal(await page.locator('#sheet-body .tree-sheet-status').getAttribute('data-status'),'UNKNOWN_IDENTITY');
+ assert.match(await page.locator('#sheet-title').innerText(),/не установлено/u);
+ await closePreserves(page);
+ assert.match(await page.locator('#stats').innerText(),/18 персон.*17 связей.*2 гипотезы/u);
+ assertVisual(await visualAudit(page));
+ return 'PASS';
+}
+async function run(browser,w,h,mobile){
+ const page=await browser.newPage({viewport:{width:w,height:h},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:1});
+ const errors=[],outside=[];
+ page.on('pageerror',e=>errors.push(String(e)));
+ page.on('request',req=>{if(outsideUrl(req.url()))outside.push(req.url());});
+ await page.route('**/*',route=>outsideUrl(route.request().url())?route.abort():route.continue());
+ const start=Date.now();
+ try{
+  await page.goto(base.href,{waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>window.publicTreeController&&document.querySelectorAll('.tree-person').length===36);
+  assert.equal(await page.locator('.tree-person[data-status="UNKNOWN_IDENTITY"]:not([hidden])').count(),0);
+  const initial=await page.evaluate(()=>publicTreeController.getView());
+  assert.equal(initial.availableIds.length,20,'20 identities logically available, slots excluded');
+  assert.equal(await page.locator('.tree-person:not([hidden])').count(),initial.visibleIds.length,'base identity rendering');
+  assert([3,20].includes(initial.visibleIds.length),'unexpected initial view subset');
+  assert.match(await page.locator('#stats').innerText(),/18 персон.*17 связей.*2 гипотезы/u);
+  const title=await card(page,grandfather.id).locator('.tree-person-name').textContent();
+  assert.equal(title.trim(),grandfather.name,'full name in card');
+  let audit=await visualAudit(page);assertVisual(audit);
+  let pose='NOT_RUN_SHORT_LANDSCAPE';
+  if(mobile&&h>w){
+   await page.locator('#home-view').click();audit=await visualAudit(page);assertVisual(audit);
+   const homeState=await page.evaluate(()=>publicTreeController.getView());
+   assert.equal(homeState.viewMode,'home');assert.deepEqual([...homeState.visibleIds].sort(),[root,...parents].map(n=>n.id).sort(),'HOME compact family only');
+   const fontSizes=await page.locator('.tree-person:not([hidden]) .tree-person-name').evaluateAll(es=>es.map(e=>parseFloat(getComputedStyle(e).fontSize)));
+   assert(fontSizes.every(n=>n*audit.zoom>=12),'HOME full name text too small');
+   for(const n of [root,...parents]){const b=audit.boxes.find(x=>x.id===n.id);assert(inside(b,audit.stage),'portrait HOME loses close family card');assert(b.w>=47.5&&b.h>=47.5,'portrait HOME family card not tappable');}
+   pose='PASS';
+   if((w===360&&h===812)||(w===412&&h===915))sample('v11-'+w+'x'+h,await page.screenshot({type:'jpeg',quality:68}));
+  }
+  await page.locator('#fit-view').click();audit=await visualAudit(page);assertVisual(audit);
+  assert.equal(await page.locator('.tree-person:not([hidden])').count(),20,'full tree hides or counts unknown slots');
+  assert.equal((await page.evaluate(()=>publicTreeController.getView())).viewMode,'full');
+  assert(audit.boxes.every(b=>inside(b,audit.stage)),'changed layout fit clips visible card');
+  if(!mobile)sample('v11-desktop',await page.screenshot({type:'jpeg',quality:68}));
+  const details=(w===412&&h===915)?await detailDelta(page,true):'NOT_RUN_REPRESENTATIVE_ONLY';
+  assert.equal(errors.length,0,errors.join('; '));assert.equal(outside.length,0,'unexpected network requests');
+  checks.push({width:w,height:h,mobileEmulated:mobile,loadMs:Date.now()-start,horizontalOverflow:0,overlaps:0,clippedNames:0,controls:'PASS',homePortrait:pose,fit:'PASS',initialUnknownHidden:16,deltaDetails:details,externalRequests:0,jsErrors:0});
+ }finally{await page.close();}
+}
+(async()=>{const preflightResult=preflight();const hashes=await waitPublished();
+ const browser=await chromium.launch({channel:'chrome',headless:true});
+ try{for(const [w,h] of sizes){await run(browser,w,h,true);await run(browser,h,w,true);}await run(browser,1365,768,false);
+ console.log('MOBILE_QA_RESULT '+JSON.stringify({status:'PASS',version:'V1.1',preflight:preflightResult,publishedHashes:hashes,checks,realAndroid:'NOT_RUN',scope:'delta only'}));
+ }finally{await browser.close();}
+})().catch(e=>{console.error('MOBILE_QA_RESULT '+JSON.stringify({status:'FAIL',version:'V1.1',checks,error:String(e),realAndroid:'NOT_RUN'}));process.exitCode=1;});

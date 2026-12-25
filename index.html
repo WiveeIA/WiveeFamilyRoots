@@ -18,9 +18,9 @@
  <div id="stage" tabindex="0" role="region" aria-label="Полотно семейного древа: перетаскивание и масштабирование"><div id="world"><svg id="edges" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg><div id="nodes"></div></div></div>
  <div id="loading" role="status">Загружаем древо…</div>
  <div class="view-controls" aria-label="Управление древом">
- <button id="home-view" type="button" aria-label="К самому младшему поколению">⌂</button><button id="fit-view" type="button" aria-label="Показать всё древо">Всё</button><button id="zoom-in" type="button" aria-label="Увеличить">+</button><button id="zoom-out" type="button" aria-label="Уменьшить">−</button><span id="zoom-level" aria-live="polite">—</span>
+ <button id="home-view" type="button" aria-label="Домой — ближайшая семья">⌂</button><button id="fit-view" type="button" aria-label="Показать всё древо">Всё</button><button id="zoom-in" type="button" aria-label="Увеличить">+</button><button id="zoom-out" type="button" aria-label="Уменьшить">−</button><span id="zoom-level" aria-live="polite">—</span>
  </div>
- <div class="hint">Двигай одним пальцем, масштабируй двумя. «Всё» — общий вид; «Семья» — крупный список.</div>
+ <div class="hint"><span id="tree-view-label" aria-live="polite">Ближайшая семья</span> · «Всё» — схема. Перемещай и масштабируй двумя пальцами.</div>
 </main>
 <nav class="bottom-nav" aria-label="Разделы архива">
  <button type="button" data-panel="tree" aria-pressed="true"><span aria-hidden="true">⌘</span>Древо</button>
@@ -31,9 +31,9 @@
 <section id="panel" class="sheet" hidden aria-labelledby="panel-title">
  <div class="sheet-header"><h2 id="panel-title">Раздел</h2><button id="panel-close" class="icon" aria-label="Закрыть раздел">×</button></div>
  <div class="sheet-scroll">
- <div id="panel-search" hidden><label for="search-input">Найти родственника по обозначению</label><input id="search-input" type="search" placeholder="Например, дед" autocomplete="off"><p class="subtle">Полные имена появятся только после согласия.</p><div id="search-results" hidden></div></div>
+ <div id="panel-search" hidden><label for="search-input">Найти родственника по имени или родству</label><input id="search-input" type="search" placeholder="Например, Евгений или прадед" autocomplete="off"><p class="subtle">Сведения публикуются по согласованию с семьёй. Неизвестные данные не додумываются.</p><div id="search-results" hidden></div></div>
  <div id="panel-people" hidden><p>Все ветви остаются частью единого древа. Нажми карточку для центрирования.</p><div class="branch-controls"><button type="button" id="toggle-father">Отцовская ветвь</button><button type="button" id="toggle-mother">Материнская ветвь</button></div><div id="people-list"></div></div>
- <div id="panel-discoveries" hidden><p class="trust-note">Сведения о родстве сообщены семьёй. Архивные находки не означают доказанное родство.</p><div id="discoveries-list"></div><details><summary>Как сохраняется приватность</summary><p>Публичная версия показывает только минимальные обозначения и разрешённые связи. Частная база, документы, адреса и точные даты здесь не хранятся. Для изменения или исключения записи обратитесь к владельцу семейного архива.</p></details></div>
+ <div id="panel-discoveries" hidden><p class="trust-note">Сведения о родстве сообщены семьёй. Архивные находки не означают доказанное родство.</p><div id="discoveries-list"></div><section id="historic-leads" aria-label="Поисковые гипотезы"></section><details><summary>Как сохраняется приватность</summary><p>Публичная версия показывает согласованные имена, семейные связи и безопасные исторические сведения. Точные даты рождения живых, адреса, контакты, частные документы и исходная база здесь не хранятся. Гипотезы идентичности отмечены отдельно. Для изменения или исключения записи обратитесь к владельцу семейного архива.</p></details></div>
  </div>
 </section>
 <section id="person-sheet" class="sheet person-sheet" hidden aria-labelledby="sheet-title"><div class="sheet-header"><h2 id="sheet-title">Сведения</h2><button id="sheet-close" class="icon" type="button" aria-label="Закрыть карточку">×</button></div><div class="sheet-scroll" id="sheet-body"></div></section>

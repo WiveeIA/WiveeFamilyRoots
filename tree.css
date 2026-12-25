@@ -27,3 +27,25 @@
 @media (prefers-reduced-motion:reduce){.tree-person,.tree-world{scroll-behavior:auto;transition:none!important;}}
 
 .tree-edge.tree-edge-sibling{stroke:#caa45a;stroke-width:2;opacity:.8}
+/* V1.1: documentary status, conceptual slots, readable names and progressive ancestor controls. */
+.tree-person{width:216px;min-height:110px;padding:12px 13px;gap:4px;}
+.tree-person-role{font-size:12px;line-height:1.28;}
+.tree-person-name{font-size:17px;line-height:1.23;white-space:normal;word-break:normal;overflow-wrap:anywhere;}
+.tree-person-years{font-size:12px;line-height:1.2;color:var(--tree-muted,#c7d4e8);font-variant-numeric:tabular-nums;}
+.tree-person-status{font-size:11px;line-height:1.25;}
+.tree-person[data-status="DOCUMENTED"] .tree-person-status,.tree-sheet-status[data-status="DOCUMENTED"]{color:var(--tree-document,#77eab3);}
+.tree-person[data-status="UNKNOWN_IDENTITY"]{border:2px dotted var(--tree-unknown,#9ca8b8);background:var(--tree-slot,#253044);box-shadow:none;}
+.tree-person[data-status="UNKNOWN_IDENTITY"] .tree-person-status,.tree-sheet-status[data-status="UNKNOWN_IDENTITY"]{color:var(--tree-unknown-text,#d0d7e2);}
+.tree-edge.tree-edge-documented{stroke:var(--tree-document,#77eab3);}
+.tree-edge.tree-edge-unknown{stroke:var(--tree-unknown,#9ca8b8);stroke-dasharray:1 7;stroke-width:2.5;stroke-linecap:round;opacity:.85;}
+.tree-sheet-concept{color:inherit;border-left:3px dotted var(--tree-unknown,#9ca8b8);padding-inline-start:10px;font-size:.95em;}
+.tree-sheet-expand h3{margin:0 0 2px;}.tree-expand-parent{border-style:dotted;font-weight:650;}
+.tree-stage[data-view-mode="home"] .tree-person{padding:10px 11px;gap:4px;}
+.tree-stage[data-view-mode="home"] .tree-person-name{font-size:18px;}
+.tree-stage[data-view-mode="home"] .tree-person-role,.tree-stage[data-view-mode="home"] .tree-person-years{font-size:12px;}
+.tree-person[data-status="UNKNOWN_IDENTITY"]{background:var(--tree-slot,var(--tree-card,#253044));}
+.tree-historical-leads{margin:14px 0;padding:12px;border:2px dashed var(--tree-hypothesis,#79551f);border-radius:11px;}
+.tree-historical-leads h3{margin:0 0 8px;font-size:17px;line-height:1.28;}
+.tree-historical-lead{padding:9px 0;overflow-wrap:anywhere;}
+.tree-lead-name{display:block;font-size:17px;line-height:1.3;}
+.tree-lead-years{font-weight:650;margin-top:3px;}
