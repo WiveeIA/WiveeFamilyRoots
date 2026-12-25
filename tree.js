@@ -256,7 +256,7 @@
         if(typeof lead.text==='string'&&lead.text.trim())item.append(el('p','',lead.text));
         const rows=detailRows(lead);if(rows.length){const list=el('ul','tree-sheet-details');for(const row of rows){const li=el('li','');if(row.label)li.append(el('strong','',`${row.label}: `));li.append(document.createTextNode(row.value));list.append(li);}item.append(list);}
         if(typeof lead.sourceUrl==='string'){
-          try{const u=new URL(lead.sourceUrl);if(u.protocol==='https:'&&!u.username&&!u.password&&lead.sourceUrl==='https://www.teatrskazka.com/Raznoe/RVK/Voroshilovgradskaja/RVK_StanichnoLuganskij.html'){const a=el('a','source-link',text(lead.sourceLabel).trim()||'Открыть архивный источник');a.href=lead.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';item.append(a);}}catch(_){}
+          try{const u=new URL(lead.sourceUrl);if(u.protocol==='https:'&&!u.username&&!u.password&&lead.sourceUrl==='https://pamyat-naroda.ru/heroes/memorial-chelovek_dopolnitelnoe_donesenie72428594/'){const a=el('a','source-link',text(lead.sourceLabel).trim()||'Открыть архивный источник');a.href=lead.sourceUrl;a.target='_blank';a.rel='noopener noreferrer';item.append(a);}}catch(_){}
         }
         section.append(item);
       }

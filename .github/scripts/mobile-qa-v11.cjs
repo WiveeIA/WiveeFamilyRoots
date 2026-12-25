@@ -53,13 +53,15 @@ function preflight(){
  // Research-update dates are permitted; examine personal nodes only.
  const exactDate=/(?:\b\d{4}-\d{1,2}-\d{1,2}\b|\b\d{1,2}[./]\d{1,2}[./]\d{2,4}\b|\b\d{1,2}\s+(?:января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря))/iu;
  const privateText=/[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}|(?:\+7|8)[ -]?\(?\d{3}\)?[ -]?\d{3}[ -]?\d{2}[ -]?\d{2}|(?:ул\.|улица|квартира|кв\.|дом\s+\d+|номер\s+паспорта|диагноз|медицинск|причин[аы]\s+смерти|болезнь|болел|перен[её]с\s+операц|детдом|детский\s+дом|телефон|адрес\s+проживания)/iu;
- const deceasedRecordedBirth='Записанная дата рождения: 1 января. Год и фактическая дата не установлены.';
+ const deceasedDateLines=new Set(['Год рождения: 1946. Записанная дата — 1 января; фактический день рождения не установлен.','Дата смерти: 20 декабря 2024 года (по семейной анкете).']);
+ assert.equal(grandfather.years,'1946 — 2024','family-reported life years');
+ for(const field of deceasedDateLines) assert(grandfather.details.includes(field),'deceased date provenance missing');
  for(const n of nodes){
-  const details=n===grandfather&&Array.isArray(n.details)?n.details.filter(x=>x!==deceasedRecordedBirth):n.details;
+  const details=n===grandfather&&Array.isArray(n.details)?n.details.filter(x=>!deceasedDateLines.has(x)):n.details;
   const personal=JSON.stringify([n.label,n.name,n.role,n.relation,n.years,details]);
   assert(!exactDate.test(personal),'exact personal date in public node');assert(!privateText.test(personal),'sensitive detail in public node');
  }
- assert(/2024\D+2025/u.test(JSON.stringify([grandfather.years,grandfather.details])),'approximate death-year range missing');
+ assert(grandfather.details.some(x=>x==='Дата смерти: 20 декабря 2024 года (по семейной анкете).'),'superseding family testimony death date missing');
  const lead=(data.historicalLeads||[]).find(n=>n.name==='Сыряный Ефим Иосифович');
  assert(lead&&lead.status==='HYPOTHESIS'&&lead.relatedId===ancestor.id&&!byId.has(lead.id),'separate historical candidate missing/conflated');
  assert(/1938\D+1939/u.test(JSON.stringify([lead.text,lead.details])),'historical conscription years missing');
@@ -141,7 +143,7 @@ async function detailDelta(page,withShot){
  const candidateText=await candidate.innerText();
  assert.match(candidateText,/Возможная идентификация \(не доказана\)/u);
  assert.match(candidateText,/Сыряный Ефим Иосифович/u);assert.match(candidateText,/\b1919\b/u);assert.match(candidateText,/1938\D+1939/u);
- const source='https://www.teatrskazka.com/Raznoe/RVK/Voroshilovgradskaja/RVK_StanichnoLuganskij.html';
+ const source='https://pamyat-naroda.ru/heroes/memorial-chelovek_dopolnitelnoe_donesenie72428594/';
  assert.equal(await candidate.locator('a.source-link').getAttribute('href'),source,'candidate primary route link');
  assert.equal(await candidate.locator('a.source-link').getAttribute('rel'),'noopener noreferrer');
  if(withShot)sample('v11-sheet',await page.screenshot({type:'jpeg',quality:68}));
