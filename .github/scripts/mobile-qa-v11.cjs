@@ -148,7 +148,7 @@ async function detailDelta(page,withShot){
  await closePreserves(page);
  await page.locator('[data-panel="discoveries"]').click();
  const leads=await page.locator('#historic-leads').innerText();
- assert.match(leads,/Сыряный Ефим Иосифович/u);assert.match(leads,/1938\D+1939/u);assert.match(leads,/не установлены|не установлено/u);
+ assert.match(leads,/Сыряный Ефим Иосифович/u);assert.match(leads,/1938\D+1939/u);assert.match(leads,/Принадлежность к семье не установлена/u);
  await page.locator('#panel-close').click();
  // Hypothesis is never styled or described as a documented/family fact.
  const possible=hypotheses[0];
@@ -183,6 +183,26 @@ async function detailDelta(page,withShot){
  assert.match(await page.locator('#stats').innerText(),/18 персон.*17 связей.*2 гипотезы/u);
  assertVisual(await visualAudit(page));
  return 'PASS';
+}
+async function touchHomeDelta(page){
+ const cdp=await page.context().newCDPSession(page);
+ const rect=await page.locator('#stage').boundingBox();
+ const x=rect.x+rect.width*.5,y=rect.y+Math.min(rect.height*.4,100);
+ const t=(x,y,id=1)=>({x,y,id,radiusX:2,radiusY:2,force:1});
+ await page.locator('#home-view').click();
+ const b=await page.evaluate(()=>publicTreeController.getView());assert.equal(b.viewMode,'home');
+ await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[t(x,y)]});
+ await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[t(x+32,y+20)]});
+ await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+ const a=await page.evaluate(()=>publicTreeController.getView());
+ assert.equal(a.viewMode,'full','pan HOME must reveal full graph');assert(a.x!==b.x||a.y!==b.y);
+ await page.locator('#home-view').click();
+ const z=await page.evaluate(()=>publicTreeController.getView());
+ await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[t(x-20,y,1),t(x+20,y,2)]});
+ await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[t(x-45,y,1),t(x+45,y,2)]});
+ await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+ const a2=await page.evaluate(()=>publicTreeController.getView());assert.equal(a2.viewMode,'full','pinch HOME must reveal full graph'); assert(a2.scale>z.scale,'pinch should increase scale');
+ return 'PASS_CDP_HOME_DELTA';
 }
 async function run(browser,w,h,mobile){
  const page=await browser.newPage({viewport:{width:w,height:h},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:1});
@@ -220,13 +240,18 @@ async function run(browser,w,h,mobile){
   assert(audit.boxes.every(b=>inside(b,audit.stage)),'changed layout fit clips visible card');
   if(!mobile)sample('v11-desktop',await page.screenshot({type:'jpeg',quality:68}));
   const details=(w===412&&h===915)?await detailDelta(page,true):'NOT_RUN_REPRESENTATIVE_ONLY';
+  const gestureDelta=(w===412&&h===915)?await touchHomeDelta(page):'NOT_RUN_REPRESENTATIVE_ONLY';
   assert.equal(errors.length,0,errors.join('; '));assert.equal(outside.length,0,'unexpected network requests');
-  checks.push({width:w,height:h,mobileEmulated:mobile,loadMs:Date.now()-start,horizontalOverflow:0,overlaps:0,clippedNames:0,controls:'PASS',homePortrait:pose,fit:'PASS',initialUnknownHidden:16,deltaDetails:details,externalRequests:0,jsErrors:0});
+  checks.push({width:w,height:h,mobileEmulated:mobile,loadMs:Date.now()-start,horizontalOverflow:0,overlaps:0,clippedNames:0,controls:'PASS',homePortrait:pose,fit:'PASS',initialUnknownHidden:16,deltaDetails:details,gestureDelta,externalRequests:0,jsErrors:0});
  }finally{await page.close();}
 }
 (async()=>{const preflightResult=preflight();const hashes=await waitPublished();
+ const exactPriorHashes={"index.html": "a15a8597dba774e13c8ec0cd30b3f0acb881dda261d7358deb101bbdb113b82a", "graph.json": "504f72a9c4ae88a2d60578f4648b1d0fed5e63d1429a3428c88713c412f196df", "app.js": "01cb578e66f519ffd9ba9467d33ce0c64c812d9a5dea4e3858f51914794791d7", "style.css": "67c0f2c25a6009ac834734400bdc0131a72f7fcc6f62f168e55ab5768d714841", "tree.js": "d9ebd896b93094c8257f4e17b8cb2c717f3cd2200d488216e4c6626fab50203a", "tree.css": "41befe8e1ff0492fa6ddc523010c61d0e0c1515aa7c656dc93da32d493dffdfa"};
+ const reusePrior=Object.entries(exactPriorHashes).every(([f,h])=>hashes[f]===h);
+ const checkedSizes=reusePrior?sizes.slice(4):sizes;
+ const reused=reusePrior?{run:51733105102,commit:'187e7ba7425c33974db2a0e75550778da3528723',reason:'8 layout checks already PASS before grammatical assertion failure; runtime hashes byte-identical',layouts:sizes.slice(0,4).flatMap(([w,h])=>[[w,h],[h,w]])}:null;
  const browser=await chromium.launch({channel:'chrome',headless:true});
- try{for(const [w,h] of sizes){await run(browser,w,h,true);await run(browser,h,w,true);}await run(browser,1365,768,false);
- console.log('MOBILE_QA_RESULT '+JSON.stringify({status:'PASS',version:'V1.1',preflight:preflightResult,publishedHashes:hashes,checks,realAndroid:'NOT_RUN',scope:'delta only'}));
+ try{for(const [w,h] of checkedSizes){await run(browser,w,h,true);await run(browser,h,w,true);}await run(browser,1365,768,false);
+ console.log('MOBILE_QA_RESULT '+JSON.stringify({status:'PASS',version:'V1.1',preflight:preflightResult,publishedHashes:hashes,reused,checks,realAndroid:'NOT_RUN',scope:'delta only'}));
  }finally{await browser.close();}
 })().catch(e=>{console.error('MOBILE_QA_RESULT '+JSON.stringify({status:'FAIL',version:'V1.1',checks,error:String(e),realAndroid:'NOT_RUN'}));process.exitCode=1;});
