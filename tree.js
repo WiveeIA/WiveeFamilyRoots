@@ -62,7 +62,7 @@
         const ac = cardSize(a), bc = cardSize(b), dx = b.x - a.x, dy = b.y - a.y;
         let x1, y1, x2, y2, d;
         // Attach to the nearest appropriate card side, using right angles for a legible tree.
-        if (Math.abs(dy) >= Math.abs(dx) * .70) {
+        if (edge.kind !== "SIBLING_OF" && Math.abs(dy) > 0) {
           const sign = dy >= 0 ? 1 : -1;
           x1 = a.x; y1 = a.y + sign * ac.h / 2; x2 = b.x; y2 = b.y - sign * bc.h / 2;
           const mid = (y1 + y2) / 2;
@@ -74,7 +74,7 @@
           d = `M ${x1} ${y1} H ${mid} V ${y2} H ${x2}`;
         }
         const p = document.createElementNS(NS, 'path');
-        p.setAttribute('d', d); p.setAttribute('class', `tree-edge ${edge.status === 'HYPOTHESIS' ? 'tree-edge-hypothesis' : 'tree-edge-reported'}`);
+        p.setAttribute('d', d); p.setAttribute('class', `tree-edge ${edge.status === 'HYPOTHESIS' ? 'tree-edge-hypothesis' : edge.kind==='SIBLING_OF'?'tree-edge-sibling':'tree-edge-reported'}`);
         const line = a.line === 'root' ? b.line : a.line;
         if (line === 'father' || line === 'mother') p.dataset.line = line;
         p.setAttribute('aria-hidden', 'true'); edgeLayer.append(p);
@@ -101,7 +101,7 @@
       tx = w/2 - n.x * scale; ty = h/2 - n.y * scale;
       if (mark) userMoved = true; didInitialize = true; apply(); return true;
     }
-    function home(mark = true) { return root ? center(root.id, Math.min(1.05, Math.max(.72, viewport().w/280)), mark) : fit(mark); }
+    function home(mark = true) { return root ? center(root.id, Math.min(1.05, Math.max(.72, (viewport().w-16)/428)), mark) : fit(mark); }
     function zoom(factor) { const {w,h} = viewport(); userMoved = true; setScaleAt(scale*factor,w/2,h/2); }
     function setBranchCollapsed(line, state, refit = true) {
       if (!['father','mother'].includes(line)) return false;
@@ -133,6 +133,7 @@
       const details=Array.isArray(n.details)?n.details.filter(v=>typeof v==='string' && v.trim()):[];
       if (details.length) { const list=el('ul','tree-sheet-details'); for(const d of details) list.append(el('li','',d)); sheetBody.append(list); }
       else sheetBody.append(el('p','tree-sheet-empty','Дополнительных сведений пока нет.'));
+      const relatives=el('ul','tree-sheet-details');for(const e of data.edges){const from=String(e.from),to=String(e.to);if(from!==activeId&&to!==activeId)continue;const other=byId.get(from===activeId?to:from);if(!other)continue;const relation=e.kind==='SIBLING_OF'?'Брат / сестра':e.kind==='POSSIBLE_PARENT'?(from===activeId?'Возможный родитель':'Возможный ребёнок'):(from===activeId?'Родитель':'Ребёнок');relatives.append(el('li','',relation+': '+other.label+' · '+labelStatus(e.status)));}if(relatives.childNodes.length){sheetBody.append(el('h3','','Родственные связи'),relatives);}
       if (n.line === 'root') { const row = el('div','tree-sheet-branches'); for(const line of ['father','mother']) if(nodes.some(o=>o.line===line)){ const b=el('button','tree-branch-button'); b.type='button'; b.dataset.sheetBranch=line; row.append(b); } if(row.childNodes.length) sheetBody.append(row); updateSheetBranchButtons(); }
       sheet.hidden=false; sheet.removeAttribute('aria-hidden'); sheet.classList.add('is-open');
       if (sheet.tagName === 'DIALOG' && typeof sheet.showModal === 'function' && !sheet.open) { try { sheet.showModal(); } catch (_) {} }

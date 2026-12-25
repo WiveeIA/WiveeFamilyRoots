@@ -25,3 +25,5 @@
 .tree-sheet-meta{color:inherit;opacity:.85;margin:.25rem 0 .75rem;}.tree-sheet-status{font-weight:700;color:var(--tree-status,#a2e8c9);}.tree-sheet-details{padding-inline-start:1.3rem;}.tree-sheet-details li{margin:.5rem 0;overflow-wrap:anywhere;}.tree-sheet-branches{display:grid;gap:8px;margin-top:16px;}
 .tree-fullscreen-fallback{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;max-width:none!important;max-height:none!important;margin:0!important;z-index:2147483640!important;}
 @media (prefers-reduced-motion:reduce){.tree-person,.tree-world{scroll-behavior:auto;transition:none!important;}}
+
+.tree-edge.tree-edge-sibling{stroke:#caa45a;stroke-width:2;opacity:.8}
