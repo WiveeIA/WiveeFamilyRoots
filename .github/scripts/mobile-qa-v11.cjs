@@ -220,7 +220,7 @@ async function run(browser,w,h,mobile){
  const start=Date.now();
  try{
   await page.goto(base.href,{waitUntil:'domcontentloaded'});
-  await page.waitForFunction(()=>window.publicTreeController&&document.querySelectorAll('.tree-person').length===36);
+  await page.waitForFunction(expected=>window.publicTreeController&&document.querySelectorAll('.tree-person').length===expected,nodes.length);
   assert.equal(await page.locator('.tree-person[data-status="UNKNOWN_IDENTITY"]:not([hidden])').count(),0);
   const initial=await page.evaluate(()=>publicTreeController.getView());
   assert.equal(initial.availableIds.length,21,'21 identities logically available, slots excluded');
