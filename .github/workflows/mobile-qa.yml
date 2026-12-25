@@ -1,0 +1,25 @@
+name: Public mobile QA
+on:
+  push:
+    branches: [main]
+    paths: ['index.html','graph.json','app.js','tree.js','style.css','tree.css','.github/workflows/mobile-qa.yml','.github/scripts/mobile-qa.cjs']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: family-roots-mobile-qa
+  cancel-in-progress: true
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Install pinned Playwright only
+        run: npm install --no-save --ignore-scripts --no-audit --fund=false playwright@1.62.1
+      - name: Find preinstalled Chrome
+        run: google-chrome --version
+      - name: Test deployed public site
+        env:
+          PUBLIC_URL: https://wiveeia.github.io/WiveeFamilyRoots/
+        run: node .github/scripts/mobile-qa.cjs
