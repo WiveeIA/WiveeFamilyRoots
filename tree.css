@@ -1,0 +1,27 @@
+/* Self-contained tree layer; theme can override the variables on #app. */
+.tree-stage{position:relative;overflow:hidden;touch-action:none;overscroll-behavior:contain;cursor:grab;min-width:0;isolation:isolate;}
+.tree-stage:focus-visible{outline:2px solid var(--tree-focus,#89caff);outline-offset:-3px;}
+.tree-stage.is-panning,.tree-stage.is-panning .tree-person{cursor:grabbing;}
+.tree-world{position:absolute;inset:0 auto auto 0;width:1px;height:1px;overflow:visible;transform-origin:0 0;will-change:transform;}
+.tree-edges,.tree-nodes{position:absolute;inset:0 auto auto 0;width:1px;height:1px;overflow:visible;}
+.tree-edges{pointer-events:none;z-index:0;}
+.tree-edge{fill:none;stroke:var(--tree-edge,#91a1b9);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;}
+.tree-edge[data-line="father"]{stroke:var(--tree-father,#71b9fa);}
+.tree-edge[data-line="mother"]{stroke:var(--tree-mother,#e9a1d6);}
+.tree-edge-hypothesis{stroke-dasharray:8 7;opacity:.75;}
+.tree-nodes{z-index:1;pointer-events:none;}
+.tree-person{box-sizing:border-box;position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:4px;width:188px;min-height:96px;padding:12px 13px;border:1.5px solid var(--tree-card-border,#536581);border-left:4px solid var(--tree-card-border,#536581);border-radius:14px;background:var(--tree-card,#18263b);color:var(--tree-text,#f4f7fb);text-align:left;font:inherit;pointer-events:auto;touch-action:none;user-select:none;cursor:pointer;box-shadow:0 5px 15px #101e3055;}
+.tree-person[hidden],#person-sheet[hidden],#search-results[hidden]{display:none!important;}
+.tree-line-father{border-left-color:var(--tree-father,#71b9fa);}.tree-line-mother{border-left-color:var(--tree-mother,#e9a1d6);}.tree-line-root{border-left-color:var(--tree-root,#e3c272);}
+.tree-person[data-status="HYPOTHESIS"]{border-top-style:dashed;border-right-style:dashed;border-bottom-style:dashed;}
+.tree-person:focus-visible,.tree-person.is-selected{outline:3px solid var(--tree-focus,#89caff);outline-offset:3px;}
+.tree-person-role{font-size:11px;line-height:1.24;color:var(--tree-muted,#c7d4e8);font-weight:600;overflow-wrap:anywhere;}
+.tree-person-name{font-size:15px;line-height:1.22;font-weight:750;overflow-wrap:anywhere;}
+.tree-person-status{font-size:10px;line-height:1.2;font-weight:700;color:var(--tree-status,#a2e8c9);}
+.tree-person[data-status="HYPOTHESIS"] .tree-person-status,.tree-sheet-status[data-status="HYPOTHESIS"]{color:var(--tree-hypothesis,#ffd08c);}
+#home-view,#fit-view,#zoom-in,#zoom-out,#fullscreen,#sheet-close,[data-tree-branch],#toggle-father,#toggle-mother,.tree-search-item,.tree-branch-button{min-width:48px;min-height:48px;touch-action:manipulation;}
+.tree-search-item,.tree-branch-button{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;text-align:left;width:100%;padding:8px 12px;gap:3px;background:transparent;color:inherit;border:1px solid var(--tree-card-border,#536581);border-radius:10px;font:inherit;cursor:pointer;}
+.tree-search-item span{font-size:.82em;opacity:.85;}.tree-search-row{list-style:none;padding:0;}.tree-search-item:focus-visible,.tree-branch-button:focus-visible{outline:2px solid var(--tree-focus,#89caff);outline-offset:2px;}
+.tree-sheet-meta{color:inherit;opacity:.85;margin:.25rem 0 .75rem;}.tree-sheet-status{font-weight:700;color:var(--tree-status,#a2e8c9);}.tree-sheet-details{padding-inline-start:1.3rem;}.tree-sheet-details li{margin:.5rem 0;overflow-wrap:anywhere;}.tree-sheet-branches{display:grid;gap:8px;margin-top:16px;}
+.tree-fullscreen-fallback{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;max-width:none!important;max-height:none!important;margin:0!important;z-index:2147483640!important;}
+@media (prefers-reduced-motion:reduce){.tree-person,.tree-world{scroll-behavior:auto;transition:none!important;}}

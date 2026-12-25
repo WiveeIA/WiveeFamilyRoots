@@ -1,0 +1,44 @@
+'use strict';
+(async ()=>{
+const $=id=>document.getElementById(id);
+const mk=(tag,cls,text)=>{const a=document.createElement(tag);if(cls)a.className=cls;if(text!==undefined)a.textContent=text;return a;};
+let ctl;
+function closePanel(){ $('panel').hidden=true;for(const b of document.querySelectorAll('[data-panel]'))b.setAttribute('aria-pressed',String(b.dataset.panel==='tree'));}
+function panel(which){
+ if(which==='tree'){closePanel();return;}
+ ctl?.closePerson();
+ $('panel-title').textContent={search:'Поиск',people:'Семья',discoveries:'Последние открытия'}[which];
+ for(const p of ['search','people','discoveries'])$('panel-'+p).hidden=p!==which;
+ $('panel').hidden=false;
+ for(const b of document.querySelectorAll('[data-panel]'))b.setAttribute('aria-pressed',String(b.dataset.panel===which));
+ if(which==='search')$('search-input').focus({preventScroll:true});
+}
+try{
+ const res=await fetch('graph.json',{credentials:'omit'});
+ if(!res.ok)throw Error('tree unavailable');
+ const data=await res.json();
+ ctl=initTree(data,{start:innerWidth<700?'home':'fit'});
+ $('stats').textContent=data.stats.persons+' персон · '+data.stats.relations+' связей · '+data.stats.hypotheses+' гипотезы';
+ $('updated').textContent='Обновлено: '+data.updated;
+ const byId=new Map(data.nodes.map(n=>[n.id,n]));
+ const root=data.nodes.find(n=>n.line==='root');
+ for(const line of ['father','mother']){const edge=data.edges.find(e=>e.from===root?.id && e.kind==='CHILD_OF' && byId.get(e.to)?.line===line);if(edge) $('center-'+line).addEventListener('click',()=>ctl.center(edge.to,.95));}
+ for(const n of data.nodes){
+  const b=mk('button','list-card');b.type='button';b.dataset.status=n.status;b.append(mk('strong','',n.label),mk('small','',n.role+' · '+(n.status==='HYPOTHESIS'?'гипотеза':'со слов семьи')));
+  b.addEventListener('click',()=>{closePanel();ctl.center(n.id,.95);ctl.openPerson(n.id);});$('people-list').append(b);
+ }
+ for(const x of data.discoveries){
+  const el=mk('article','discovery');el.append(mk('time','',x.date),mk('h3','',x.title),mk('p','',x.text));$('discoveries-list').append(el);
+ }
+ $('loading').hidden=true;
+ for(const b of document.querySelectorAll('[data-panel]'))b.addEventListener('click',()=>panel(b.dataset.panel));
+ $('panel-close').addEventListener('click',closePanel);
+ $('search-results').addEventListener('click',e=>{if(e.target.closest('[data-search-id]'))closePanel();});
+ $('search-input').addEventListener('keydown',e=>{if(e.key==='Enter'&&$('person-sheet').classList.contains('is-open'))closePanel();});
+ $('stage').addEventListener('pointerdown',()=>{if(!$('panel').hidden)closePanel();});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('panel').hidden)closePanel();});
+ window.publicTreeController=ctl;
+}catch(err){
+ $('loading').textContent='Не удалось открыть древо. Проверь интернет и обнови страницу.';console.warn('Tree load failed');
+}
+})();

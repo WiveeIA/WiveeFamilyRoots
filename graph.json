@@ -1,0 +1,380 @@
+{
+  "title": "Семейное древо",
+  "subtitle": "Обезличенная схема семейных сведений. Пунктирные связи требуют проверки.",
+  "updated": "Публичная версия 1.0",
+  "nodes": [
+    {
+      "id": "n_0991dbd51c5bb6f0",
+      "label": "Я",
+      "role": "Корень древа",
+      "details": [
+        "Со слов семьи"
+      ],
+      "status": "FAMILY_REPORTED",
+      "line": "root",
+      "x": 1785,
+      "y": 780
+    },
+    {
+      "id": "n_7108b6824a1449ff",
+      "label": "Сестра",
+      "role": "Моя сестра",
+      "details": [
+        "Со слов семьи"
+      ],
+      "status": "FAMILY_REPORTED",
+      "line": "root",
+      "x": 2065,
+      "y": 780
+    },
+    {
+      "id": "n_894979658e783c07",
+      "label": "Отец",
+      "role": "Отцовская линия",
+      "details": [
+        "Со слов семьи"
+      ],
+      "status": "FAMILY_REPORTED",
+      "line": "father",
+      "x": 810,
+      "y": 600
+    },
+    {
+      "id": "n_926de3cd3b0596a8",
+      "label": "Мать",
+      "role": "Материнская линия",
+      "details": [
+        "Со слов семьи"
+      ],
+      "status": "FAMILY_REPORTED",
+      "line": "mother",
+      "x": 2760,
+      "y": 600
+    },
+    {
+      "id": "n_4ca8558c78b88109",
+      "label": "Дед по отцу",
+      "role": "Отцовская линия",
+      "details": [
+        "Со слов семьи"
+      ],
+      "status": "FAMILY_REPORTED",
+      "line": "father",
+      "x": 320,
+      "y": 420
+    },
+    {
+      "id": "n_ab10467264b03280",
+      "label": "Бабушка по отцу",
+      "role": "Отцовская линия",
+      "details": [
+        "Со слов семьи"
+      ],
+      "status": "FAMILY_REPORTED",
+      "line": "father",
+      "x": 1300,
+      "y": 420
+    },
+    {
+      "id": "n_def92ff74ea20f11",
+      "label": "Дед по матери",
+      "role": "Материнская линия",
+      "details": [
+        "Со слов семьи"
+      ],
+      "status": "FAMILY_REPORTED",
+      "line": "mother",
+      "x": 2340,
+      "y": 420
+    },
+    {
+      "id": "n_27a62d224fdc8be1",
+      "label": "Бабушка по матери",
+      "role": "Материнская линия",
+      "details": [
+        "Со слов семьи"
+      ],
+      "status": "FAMILY_REPORTED",
+      "line": "mother",
+      "x": 3180,
+      "y": 420
+    },
+    {
+      "id": "n_ed67fecbfe2b0ade",
+      "label": "Прадед",
+      "role": "Отец бабушки по отцу",
+      "details": [
+        "Со слов семьи"
+      ],
+      "status": "FAMILY_REPORTED",
+      "line": "father",
+      "x": 1160,
+      "y": 240
+    },
+    {
+      "id": "n_6ecc17e45813e509",
+      "label": "Прабабушка",
+      "role": "Мать бабушки по отцу",
+      "details": [
+        "Со слов семьи"
+      ],
+      "status": "FAMILY_REPORTED",
+      "line": "father",
+      "x": 1440,
+      "y": 240
+    },
+    {
+      "id": "n_c1e2512a00c3f7f4",
+      "label": "Тётя по отцу",
+      "role": "Отцовская линия",
+      "details": [
+        "Со слов семьи"
+      ],
+      "status": "FAMILY_REPORTED",
+      "line": "father",
+      "x": 530,
+      "y": 600
+    },
+    {
+      "id": "n_8480034b8cc47354",
+      "label": "Сестра бабушки",
+      "role": "Отцовская линия",
+      "details": [
+        "Со слов семьи"
+      ],
+      "status": "FAMILY_REPORTED",
+      "line": "father",
+      "x": 1580,
+      "y": 420
+    },
+    {
+      "id": "n_207d75fe22e24a61",
+      "label": "Дядя по матери",
+      "role": "Материнская линия",
+      "details": [
+        "Со слов семьи"
+      ],
+      "status": "FAMILY_REPORTED",
+      "line": "mother",
+      "x": 3040,
+      "y": 600
+    },
+    {
+      "id": "n_6891502305f6d98e",
+      "label": "Прабабушка",
+      "role": "Мать деда по отцу",
+      "details": [
+        "Со слов семьи"
+      ],
+      "status": "FAMILY_REPORTED",
+      "line": "father",
+      "x": 320,
+      "y": 240
+    },
+    {
+      "id": "n_a4dee527a110171e",
+      "label": "Родственная ветвь",
+      "role": "Отцовская линия",
+      "details": [
+        "Со слов семьи"
+      ],
+      "status": "FAMILY_REPORTED",
+      "line": "father",
+      "x": 40,
+      "y": 420
+    },
+    {
+      "id": "n_28b1e9a2e3e806ca",
+      "label": "Прадед",
+      "role": "Отец деда по матери",
+      "details": [
+        "Со слов семьи"
+      ],
+      "status": "FAMILY_REPORTED",
+      "line": "mother",
+      "x": 2200,
+      "y": 240
+    },
+    {
+      "id": "n_d69a8467228318b1",
+      "label": "Прадед",
+      "role": "Отец бабушки по матери",
+      "details": [
+        "Со слов семьи"
+      ],
+      "status": "FAMILY_REPORTED",
+      "line": "mother",
+      "x": 3040,
+      "y": 240
+    },
+    {
+      "id": "n_53e476a4bb010f34",
+      "label": "Прабабушка",
+      "role": "Мать бабушки по матери",
+      "details": [
+        "Со слов семьи"
+      ],
+      "status": "FAMILY_REPORTED",
+      "line": "mother",
+      "x": 3320,
+      "y": 240
+    },
+    {
+      "id": "n_aacbab6e414eecb3",
+      "label": "Возможная прабабушка",
+      "role": "Возможная мать деда по матери",
+      "details": [
+        "Не подтверждено"
+      ],
+      "status": "HYPOTHESIS",
+      "line": "mother",
+      "x": 2480,
+      "y": 240
+    },
+    {
+      "id": "n_18a4ad463524aef5",
+      "label": "Возможный прапрадед",
+      "role": "Возможный отец прадеда по матери",
+      "details": [
+        "Не подтверждено"
+      ],
+      "status": "HYPOTHESIS",
+      "line": "mother",
+      "x": 2200,
+      "y": 60
+    }
+  ],
+  "edges": [
+    {
+      "from": "n_0991dbd51c5bb6f0",
+      "to": "n_7108b6824a1449ff",
+      "status": "FAMILY_REPORTED",
+      "kind": "SIBLING_OF"
+    },
+    {
+      "from": "n_0991dbd51c5bb6f0",
+      "to": "n_894979658e783c07",
+      "status": "FAMILY_REPORTED",
+      "kind": "CHILD_OF"
+    },
+    {
+      "from": "n_0991dbd51c5bb6f0",
+      "to": "n_926de3cd3b0596a8",
+      "status": "FAMILY_REPORTED",
+      "kind": "CHILD_OF"
+    },
+    {
+      "from": "n_894979658e783c07",
+      "to": "n_4ca8558c78b88109",
+      "status": "FAMILY_REPORTED",
+      "kind": "CHILD_OF"
+    },
+    {
+      "from": "n_894979658e783c07",
+      "to": "n_ab10467264b03280",
+      "status": "FAMILY_REPORTED",
+      "kind": "CHILD_OF"
+    },
+    {
+      "from": "n_894979658e783c07",
+      "to": "n_c1e2512a00c3f7f4",
+      "status": "FAMILY_REPORTED",
+      "kind": "SIBLING_OF"
+    },
+    {
+      "from": "n_926de3cd3b0596a8",
+      "to": "n_def92ff74ea20f11",
+      "status": "FAMILY_REPORTED",
+      "kind": "CHILD_OF"
+    },
+    {
+      "from": "n_926de3cd3b0596a8",
+      "to": "n_27a62d224fdc8be1",
+      "status": "FAMILY_REPORTED",
+      "kind": "CHILD_OF"
+    },
+    {
+      "from": "n_926de3cd3b0596a8",
+      "to": "n_207d75fe22e24a61",
+      "status": "FAMILY_REPORTED",
+      "kind": "SIBLING_OF"
+    },
+    {
+      "from": "n_4ca8558c78b88109",
+      "to": "n_6891502305f6d98e",
+      "status": "FAMILY_REPORTED",
+      "kind": "CHILD_OF"
+    },
+    {
+      "from": "n_4ca8558c78b88109",
+      "to": "n_a4dee527a110171e",
+      "status": "FAMILY_REPORTED",
+      "kind": "SIBLING_OF"
+    },
+    {
+      "from": "n_ab10467264b03280",
+      "to": "n_ed67fecbfe2b0ade",
+      "status": "FAMILY_REPORTED",
+      "kind": "CHILD_OF"
+    },
+    {
+      "from": "n_ab10467264b03280",
+      "to": "n_6ecc17e45813e509",
+      "status": "FAMILY_REPORTED",
+      "kind": "CHILD_OF"
+    },
+    {
+      "from": "n_ab10467264b03280",
+      "to": "n_8480034b8cc47354",
+      "status": "FAMILY_REPORTED",
+      "kind": "SIBLING_OF"
+    },
+    {
+      "from": "n_def92ff74ea20f11",
+      "to": "n_28b1e9a2e3e806ca",
+      "status": "FAMILY_REPORTED",
+      "kind": "CHILD_OF"
+    },
+    {
+      "from": "n_27a62d224fdc8be1",
+      "to": "n_d69a8467228318b1",
+      "status": "FAMILY_REPORTED",
+      "kind": "CHILD_OF"
+    },
+    {
+      "from": "n_27a62d224fdc8be1",
+      "to": "n_53e476a4bb010f34",
+      "status": "FAMILY_REPORTED",
+      "kind": "CHILD_OF"
+    },
+    {
+      "from": "n_def92ff74ea20f11",
+      "to": "n_aacbab6e414eecb3",
+      "status": "HYPOTHESIS",
+      "kind": "POSSIBLE_PARENT"
+    },
+    {
+      "from": "n_28b1e9a2e3e806ca",
+      "to": "n_18a4ad463524aef5",
+      "status": "HYPOTHESIS",
+      "kind": "POSSIBLE_PARENT"
+    }
+  ],
+  "discoveries": [
+    {
+      "date": "Этап 1",
+      "title": "Единое древо",
+      "text": "Отцовская и материнская ветки сведены в единую схему по семейным сведениям."
+    },
+    {
+      "date": "Этап 2",
+      "title": "Гипотезы отделены",
+      "text": "Возможные родственные связи обозначены отдельно и требуют проверки."
+    }
+  ],
+  "stats": {
+    "persons": 18,
+    "relations": 17,
+    "hypotheses": 2
+  }
+}

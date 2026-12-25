@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="История нашей семьи. Обезличенное интерактивное древо и хроника семейного исследования.">
+<meta name="theme-color" content="#0d2b23"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'">
+<title>История нашей семьи · WIVEE Family Roots</title>
+<link rel="stylesheet" href="tree.css"><link rel="stylesheet" href="style.css">
+<script src="tree.js" defer></script><script src="app.js" defer></script>
+</head><body>
+<div id="app">
+<header class="masthead">
+<div class="brand"><div class="seal" aria-hidden="true">❧</div><div class="brandtext"><div class="eyebrow">WIVEE FAMILY ROOTS</div><h1>История нашей семьи</h1><p class="subtitle">Сохраняя прошлое для будущих поколений</p></div><button id="fullscreen" class="icon" type="button" aria-label="Полноэкранный режим">⛶</button></div>
+<div class="summary" aria-label="Статистика исследования"><span id="stats">Загрузка древа…</span><span id="updated"></span></div>
+</header>
+<main id="canvas" aria-label="Интерактивное древо">
+ <div class="legend"><button id="center-father" type="button" aria-label="Центр отцовской ветви"><i class="father"></i>Отцовская</button><button id="center-mother" type="button" aria-label="Центр материнской ветви"><i class="mother"></i>Материнская</button><span><i class="hypothesis"></i>Гипотеза</span></div>
+ <div id="stage" tabindex="0" role="region" aria-label="Полотно семейного древа: перетаскивание и масштабирование"><div id="world"><svg id="edges" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg><div id="nodes"></div></div></div>
+ <div id="loading" role="status">Загружаем древо…</div>
+ <div class="view-controls" aria-label="Управление древом">
+ <button id="home-view" type="button" aria-label="К самому младшему поколению">⌂</button><button id="fit-view" type="button" aria-label="Показать всё древо">Всё</button><button id="zoom-in" type="button" aria-label="Увеличить">+</button><button id="zoom-out" type="button" aria-label="Уменьшить">−</button><span id="zoom-level" aria-live="polite">—</span>
+ </div>
+ <div class="hint">Двигай одним пальцем, масштабируй двумя. «Всё» — общий вид; «Семья» — крупный список.</div>
+</main>
+<nav class="bottom-nav" aria-label="Разделы архива">
+ <button type="button" data-panel="tree" aria-pressed="true"><span aria-hidden="true">⌘</span>Древо</button>
+ <button type="button" data-panel="search" aria-pressed="false"><span aria-hidden="true">⌕</span>Поиск</button>
+ <button type="button" data-panel="people" aria-pressed="false"><span aria-hidden="true">☷</span>Семья</button>
+ <button type="button" data-panel="discoveries" aria-pressed="false"><span aria-hidden="true">✦</span>Открытия</button>
+</nav>
+<section id="panel" class="sheet" hidden aria-labelledby="panel-title">
+ <div class="sheet-header"><h2 id="panel-title">Раздел</h2><button id="panel-close" class="icon" aria-label="Закрыть раздел">×</button></div>
+ <div class="sheet-scroll">
+ <div id="panel-search" hidden><label for="search-input">Найти родственника по обозначению</label><input id="search-input" type="search" placeholder="Например, дед" autocomplete="off"><p class="subtle">Полные имена появятся только после согласия.</p><div id="search-results" hidden></div></div>
+ <div id="panel-people" hidden><p>Все ветви остаются частью единого древа. Нажми карточку для центрирования.</p><div class="branch-controls"><button type="button" id="toggle-father">Отцовская ветвь</button><button type="button" id="toggle-mother">Материнская ветвь</button></div><div id="people-list"></div></div>
+ <div id="panel-discoveries" hidden><p class="trust-note">Сведения о родстве сообщены семьёй. Архивные находки не означают доказанное родство.</p><div id="discoveries-list"></div><details><summary>Как сохраняется приватность</summary><p>Публичная версия показывает только минимальные обозначения и разрешённые связи. Частная база, документы, адреса и точные даты здесь не хранятся. Для изменения или исключения записи обратитесь к владельцу семейного архива.</p></details></div>
+ </div>
+</section>
+<section id="person-sheet" class="sheet person-sheet" hidden aria-labelledby="sheet-title"><div class="sheet-header"><h2 id="sheet-title">Сведения</h2><button id="sheet-close" class="icon" type="button" aria-label="Закрыть карточку">×</button></div><div class="sheet-scroll" id="sheet-body"></div></section>
+</div></body></html>
