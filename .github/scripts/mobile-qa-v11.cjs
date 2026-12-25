@@ -30,17 +30,22 @@ const outsideUrl=url=>{if(url.startsWith('data:'))return false;try{const u=new U
 const card=(page,id)=>page.locator('.tree-person[data-id="'+id+'"]');
 const expectedKeys=['id','label','name','role','relation','years','details','status','line','x','y','collapsedByDefault'];
 function preflight(){
- assert.deepEqual([nodes.length,family.length,hypotheses.length,slots.length],[36,18,2,16],'node identity denominator');
- assert.equal(byId.size,36,'duplicate opaque ID');
- assert.equal(edges.length,35,'edge denominator');
- assert.deepEqual([data.stats.persons,data.stats.relations,data.stats.hypotheses,data.stats.unknownPositions],[18,17,2,16]);
- assert.equal(edges.filter(e=>e.status==='FAMILY_REPORTED').length,17);
- assert.equal(edges.filter(e=>e.status==='HYPOTHESIS').length,2);
+ assert.deepEqual([nodes.length,family.length,hypotheses.length,slots.length],[37,20,1,16],'node identity denominator');
+ assert.equal(byId.size,37,'duplicate opaque ID');
+ assert.equal(edges.length,36,'edge denominator');
+ assert.deepEqual([data.stats.persons,data.stats.relations,data.stats.hypotheses,data.stats.unknownPositions],[20,19,1,16]);
+ assert.equal(edges.filter(e=>e.status==='FAMILY_REPORTED').length,19);
+ assert.equal(edges.filter(e=>e.status==='HYPOTHESIS').length,1);
  assert.equal(edges.filter(e=>e.status==='UNKNOWN_IDENTITY'&&e.kind==='UNKNOWN_PARENT').length,16);
  assert(edges.every(e=>byId.has(e.from)&&byId.has(e.to)&&e.from!==e.to),'dangling/self edge');
  const seen=new Set([root.id]);for(let i=0;i<nodes.length;i++)for(const e of edges){if(seen.has(e.from)||seen.has(e.to)){seen.add(e.from);seen.add(e.to);}}
- assert.equal(seen.size,36,'not one connected graph');
+ assert.equal(seen.size,37,'not one connected graph');
  assert.equal(parents.length,2,'home: root and both known parents');
+ const raisa=nodes.find(n=>n.id==='n_aacbab6e414eecb3'); const sister=nodes.find(n=>n.id==='n_5f39bcf48db67c8a'); const valya=nodes.find(n=>n.id==='n_53e476a4bb010f34');
+ assert(raisa&&raisa.status==='FAMILY_REPORTED'&&raisa.name==='Раиса (точное ФИО спорно)'&&raisa.details.some(x=>x.includes('документального подтверждения пока нет')),'maternal role must be testimony, identity remains disputed');
+ assert(edges.some(e=>e.from===grandfather.id&&e.to===raisa.id&&e.kind==='CHILD_OF'&&e.status==='FAMILY_REPORTED'),'family-reported mother edge missing');
+ assert(sister&&sister.name==='Имя не установлено'&&sister.status==='FAMILY_REPORTED'&&!sister.collapsedByDefault,'unnamed reported sister must not be hidden as blank slot');
+ assert(edges.some(e=>e.from===valya.id&&e.to===sister.id&&e.kind==='SIBLING_OF'&&e.status==='FAMILY_REPORTED'),'reported sister edge missing');
  assert(parents.every(n=>n.status==='FAMILY_REPORTED'));
  assert(grandfather&&ancestor,'owner-approved known ancestor names missing');
  assert.equal(family.some(n=>n.name==='Сыряный Ефим Иосифович'),false,'historical candidate conflated with a family person');
@@ -67,7 +72,7 @@ function preflight(){
  assert(/1938\D+1939/u.test(JSON.stringify([lead.text,lead.details])),'historical conscription years missing');
  assert(!/\b1919\b/u.test(JSON.stringify([ancestor.years,ancestor.details])),'historical candidate year copied into family ancestor');
  assert(Object.keys(data).every(k=>['title','subtitle','updated','nodes','edges','discoveries','stats','historicalLeads'].includes(k)),'unexpected public data field');
- return {persons:18,hypotheses:2,unknownSlots:16,edges:35,privacy:'PASS_SCOPED_PUBLIC_FIELDS'};
+ return {persons:20,hypotheses:1,unknownSlots:16,edges:36,privacy:'PASS_SCOPED_PUBLIC_FIELDS'};
 }
 async function waitPublished(){
  const end=Date.now()+150000;
@@ -129,7 +134,7 @@ async function closePreserves(page){
 async function detailDelta(page,withShot){
  // A previously collapsed known ancestor can be found by full name and centered.
  await page.locator('[data-panel="people"]').click();
- assert.equal(await page.locator('#people-list .list-card').count(),20,'unknown positions must not count in family list');
+ assert.equal(await page.locator('#people-list .list-card').count(),21,'unknown positions must not count in family list');
  await page.locator('#toggle-mother').click();assert.equal(await page.locator('#toggle-mother').getAttribute('aria-expanded'),'false');
  await page.locator('#panel-close').click();
  await searchOpen(page,ancestor);
@@ -182,7 +187,7 @@ async function detailDelta(page,withShot){
  assert.equal(await page.locator('#sheet-body .tree-sheet-status').getAttribute('data-status'),'UNKNOWN_IDENTITY');
  assert.match(await page.locator('#sheet-title').innerText(),/не установлено/u);
  await closePreserves(page);
- assert.match(await page.locator('#stats').innerText(),/18 персон.*17 связей.*2 гипотезы/u);
+ assert.match(await page.locator('#stats').innerText(),/20 персон.*19 связей.*1 гипотез/u);
  assertVisual(await visualAudit(page));
  return 'PASS';
 }
@@ -218,10 +223,10 @@ async function run(browser,w,h,mobile){
   await page.waitForFunction(()=>window.publicTreeController&&document.querySelectorAll('.tree-person').length===36);
   assert.equal(await page.locator('.tree-person[data-status="UNKNOWN_IDENTITY"]:not([hidden])').count(),0);
   const initial=await page.evaluate(()=>publicTreeController.getView());
-  assert.equal(initial.availableIds.length,20,'20 identities logically available, slots excluded');
+  assert.equal(initial.availableIds.length,21,'21 identities logically available, slots excluded');
   assert.equal(await page.locator('.tree-person:not([hidden])').count(),initial.visibleIds.length,'base identity rendering');
-  assert([3,20].includes(initial.visibleIds.length),'unexpected initial view subset');
-  assert.match(await page.locator('#stats').innerText(),/18 персон.*17 связей.*2 гипотезы/u);
+  assert([3,21].includes(initial.visibleIds.length),'unexpected initial view subset');
+  assert.match(await page.locator('#stats').innerText(),/20 персон.*19 связей.*1 гипотез/u);
   const title=await card(page,grandfather.id).locator('.tree-person-name').textContent();
   assert.equal(title.trim(),grandfather.name,'full name in card');
   let audit=await visualAudit(page);assertVisual(audit);
@@ -237,7 +242,7 @@ async function run(browser,w,h,mobile){
    if((w===360&&h===812)||(w===412&&h===915))sample('v11-'+w+'x'+h,await page.screenshot({type:'jpeg',quality:68}));
   }
   await page.locator('#fit-view').click();audit=await visualAudit(page);assertVisual(audit);
-  assert.equal(await page.locator('.tree-person:not([hidden])').count(),20,'full tree hides or counts unknown slots');
+  assert.equal(await page.locator('.tree-person:not([hidden])').count(),21,'full tree hides or counts unknown slots');
   assert.equal((await page.evaluate(()=>publicTreeController.getView())).viewMode,'full');
   assert(audit.boxes.every(b=>inside(b,audit.stage)),'changed layout fit clips visible card');
   if(!mobile)sample('v11-desktop',await page.screenshot({type:'jpeg',quality:68}));
