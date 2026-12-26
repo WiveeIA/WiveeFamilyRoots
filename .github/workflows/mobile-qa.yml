@@ -3,11 +3,14 @@ on:
   push:
     branches: [main]
     paths: ['index.html','graph.json','app.js','tree.js','style.css','tree.css','.github/workflows/mobile-qa.yml','.github/scripts/mobile-qa-v11.cjs']
+  pull_request:
+    branches: [main]
+    paths: ['index.html','graph.json','app.js','tree.js','style.css','tree.css','.github/workflows/mobile-qa.yml','.github/scripts/mobile-qa-v11.cjs']
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: family-roots-mobile-qa
+  group: family-roots-mobile-qa-${{ github.event_name == 'pull_request' && github.event.pull_request.number || 'main' }}
   cancel-in-progress: true
 jobs:
   browser:
@@ -19,7 +22,22 @@ jobs:
         run: npm install --no-save --ignore-scripts --no-audit --fund=false playwright@1.62.1
       - name: Find preinstalled Chrome
         run: google-chrome --version
+      - name: Test proposed tree on local static server
+        if: github.event_name == 'pull_request'
+        env:
+          PUBLIC_URL: http://127.0.0.1:8765/
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in {1..20}; do
+            if curl --fail --silent --output /dev/null "${PUBLIC_URL}graph.json"; then break; fi
+            sleep 0.25
+          done
+          curl --fail --silent --show-error --output /dev/null "${PUBLIC_URL}graph.json"
+          node .github/scripts/mobile-qa-v11.cjs
       - name: Test deployed public site
+        if: github.event_name != 'pull_request'
         env:
           PUBLIC_URL: https://wiveeia.github.io/WiveeFamilyRoots/
         run: node .github/scripts/mobile-qa-v11.cjs

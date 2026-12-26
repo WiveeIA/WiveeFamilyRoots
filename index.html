@@ -14,7 +14,15 @@
 <div class="summary" aria-label="Статистика исследования"><span id="stats">Загрузка древа…</span><span id="updated"></span></div>
 </header>
 <main id="canvas" aria-label="Интерактивное древо">
- <div class="legend"><button id="center-father" type="button" aria-label="Центр отцовской ветви"><i class="father"></i>Отцовская</button><button id="center-mother" type="button" aria-label="Центр материнской ветви"><i class="mother"></i>Материнская</button><span><i class="hypothesis"></i>Гипотеза</span></div>
+ <div class="legend">
+  <button id="center-father" type="button" aria-label="Центр отцовской ветви"><i class="father" aria-hidden="true"></i>Отцовская</button><button id="center-mother" type="button" aria-label="Центр материнской ветви"><i class="mother" aria-hidden="true"></i>Материнская</button>
+  <div class="status-legend" role="list" aria-label="Степени достоверности">
+   <span role="listitem" data-status="DOCUMENTED"><i class="status-dot" aria-hidden="true"></i>Документально подтверждено</span>
+   <span role="listitem" data-status="FAMILY_REPORTED"><i class="status-dot" aria-hidden="true"></i>Семейное свидетельство</span>
+   <span role="listitem" data-status="HYPOTHESIS"><i class="status-dot" aria-hidden="true"></i>Исследовательская гипотеза</span>
+   <span role="listitem" data-status="UNKNOWN_IDENTITY"><i class="status-dot" aria-hidden="true"></i>Сведения отсутствуют</span>
+  </div>
+ </div>
  <div id="stage" tabindex="0" role="region" aria-label="Полотно семейного древа: перетаскивание и масштабирование"><div id="world"><svg id="edges" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg><div id="nodes"></div></div></div>
  <div id="loading" role="status">Загружаем древо…</div>
  <div class="view-controls" aria-label="Управление древом">

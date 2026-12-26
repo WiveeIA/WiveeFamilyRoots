@@ -166,7 +166,7 @@
         const ac=cardSize(a),bc=cardSize(b),ap=pos(a),bp=pos(b),dx=bp.x-ap.x,dy=bp.y-ap.y;
         let x1, y1, x2, y2, d;
         // Attach to the nearest appropriate card side, using right angles for a legible tree.
-        if (edge.kind !== "SIBLING_OF" && Math.abs(dy) > 0) {
+        if (!['SIBLING_OF', 'SPOUSE_OF'].includes(edge.kind) && Math.abs(dy) > 0) {
           const sign = dy >= 0 ? 1 : -1;
           x1=ap.x;y1=ap.y+sign*ac.h/2;x2=bp.x;y2=bp.y-sign*bc.h/2;
           const mid = (y1 + y2) / 2;
@@ -179,7 +179,7 @@
         }
         const p = document.createElementNS(NS, 'path');
         const status=edgeStatus(edge,a,b);
-        p.setAttribute('d',d);p.dataset.from=idOf(a);p.dataset.to=idOf(b);p.dataset.status=status;
+        p.setAttribute('d',d);p.dataset.from=idOf(a);p.dataset.to=idOf(b);p.dataset.status=status;p.dataset.kind=edge.kind;
         p.setAttribute('class', `tree-edge ${status==='UNKNOWN_IDENTITY'?'tree-edge-unknown':status==='HYPOTHESIS'?'tree-edge-hypothesis':status==='DOCUMENTED'?'tree-edge-documented':edge.kind==='SIBLING_OF'?'tree-edge-sibling':'tree-edge-reported'}`);
         const line = a.line === 'root' ? b.line : a.line;
         if (line === 'father' || line === 'mother') p.dataset.line = line;
@@ -278,8 +278,10 @@
       const relatives=el('ul','tree-sheet-details');for(const e of data.edges){
         const from=String(e.from),to=String(e.to);if(from!==activeId&&to!==activeId)continue;
         const other=byId.get(from===activeId?to:from);if(!other||!visible(other))continue;
-        const es=edgeStatus(e,n,other);const relation=es==='UNKNOWN_IDENTITY'?(from===activeId?'Позиция родителя':'Позиция потомка'):e.kind==='SIBLING_OF'?'Брат / сестра':e.kind==='POSSIBLE_PARENT'?(from===activeId?'Возможный родитель':'Возможный ребёнок'):(from===activeId?'Родитель':'Ребёнок');
-        relatives.append(el('li','',`${relation}: ${displayName(other)} · ${es==='UNKNOWN_IDENTITY'?'место для сведений':labelStatus(es)}`));
+        const es=edgeStatus(e,n,other);const relation=es==='UNKNOWN_IDENTITY'?(from===activeId?'Позиция родителя':'Позиция потомка'):e.kind==='SIBLING_OF'?'Брат / сестра':e.kind==='SPOUSE_OF'?'Супруг / супруга':e.kind==='POSSIBLE_PARENT'?(from===activeId?'Возможный родитель':'Возможный ребёнок'):(from===activeId?'Родитель':'Ребёнок');
+        const item=el('li','');
+        const statusText=el('span','tree-status-text',es==='UNKNOWN_IDENTITY'?'место для сведений':labelStatus(es));statusText.dataset.status=es;
+        item.append(document.createTextNode(`${relation}: ${displayName(other)} · `),statusText);relatives.append(item);
       }
       if(relatives.childNodes.length)sheetBody.append(el('h3','','Родственные связи'),relatives);
       const expandable=ancestors(n).filter(v=>startsHidden(v.node)&&!revealed.has(idOf(v.node)));
@@ -305,7 +307,9 @@
       const words=q.split(/\s+/),found=nodes.filter(n=>{if(!eligible(n))return false;const hay=normalize([displayName(n),displayRole(n),displayYears(n),...detailRows(n).flatMap(d=>[d.label,d.value])].join(' '));return words.every(w=>hay.includes(w));});
       const listType=/^(UL|OL)$/.test(searchResults.tagName);
       if(!found.length) { const empty=el(listType?'li':'p','tree-search-empty','Ничего не найдено'); searchResults.append(empty); return; }
-      for(const n of found) { const b=el('button','tree-search-item'); b.type='button'; b.dataset.searchId=String(n.id); b.append(el('strong','',displayName(n)),el('span','',[displayRole(n),displayYears(n),labelStatus(n.status)].filter(Boolean).join(' · '))); if(listType){const li=el('li','tree-search-row');li.append(b);searchResults.append(li);}else searchResults.append(b); }
+      for(const n of found) { const b=el('button','tree-search-item'); b.type='button'; b.dataset.searchId=String(n.id);b.dataset.status=statusOf(n.status);
+        b.append(el('strong','',displayName(n)),el('span','',[displayRole(n),displayYears(n)].filter(Boolean).join(' · ')),el('span','tree-status-text',labelStatus(n.status)));
+        if(listType){const li=el('li','tree-search-row');li.append(b);searchResults.append(li);}else searchResults.append(b); }
     }
     function hideSearch() { if(searchResults){ searchResults.hidden=true; searchResults.replaceChildren(); } if(search) search.setAttribute('aria-expanded','false'); }
     function pickSearch(id, source) { if(center(id, Math.max(scale,.9))){ hideSearch(); openPerson(id, cards.get(String(id)) || source); } }

@@ -7,3 +7,40 @@
 .sheet-scroll{scrollbar-gutter:stable}.sheet-header h2{overflow-wrap:anywhere}.tree-sheet-details li{overflow-wrap:anywhere}.tree-sheet-details a,.source-link{color:#295c47;text-decoration:underline}.source-link{display:flex;align-items:center;min-height:48px}
 @media(max-width:759px) and (orientation:portrait){.view-controls{position:relative;inset:auto;align-self:flex-start;margin:3px 8px;padding:2px;box-shadow:none;flex-shrink:0}.view-controls button{min-height:48px}.hint{min-height:30px;flex-shrink:0}.legend{flex-shrink:0}.sheet-scroll{overscroll-behavior:contain}.tree-stage[data-view-mode="home"] .tree-person{box-shadow:0 3px 10px #0005}}
 .tree-sheet-history{padding:10px;border:1px dashed #aa8b50;border-radius:10px;background:#fff8e9;overflow-wrap:anywhere}
+
+/* V1.2.3: separate evidence status from the existing branch accent.
+   Light swatches are visible against the dark canvas; dark inks on paper
+   keep status labels legible without relying on color alone. */
+:root{
+ --status-document-dot:#77eab3;--status-document-ink:#205e3d;
+ --status-family-dot:#71b9fa;--status-family-ink:#154f91;
+ --status-hypothesis-dot:#ffd06c;--status-hypothesis-ink:#78510a;
+ --status-unknown-dot:#e0e5ea;--status-unknown-ink:#52606b;
+ --tree-status:var(--status-family-ink);--tree-document:var(--status-document-ink);
+ --tree-hypothesis:var(--status-hypothesis-ink);
+ --tree-unknown-text:var(--status-unknown-ink);
+}
+[data-status="DOCUMENTED"]{--status-dot:var(--status-document-dot);--status-ink:var(--status-document-ink)}
+[data-status="FAMILY_REPORTED"]{--status-dot:var(--status-family-dot);--status-ink:var(--status-family-ink)}
+[data-status="HYPOTHESIS"]{--status-dot:var(--status-hypothesis-dot);--status-ink:var(--status-hypothesis-ink)}
+[data-status="UNKNOWN_IDENTITY"]{--status-dot:var(--status-unknown-dot);--status-ink:var(--status-unknown-ink)}
+.legend .status-legend{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:3px 12px;font-size:12px;line-height:1.2;min-width:0}
+.legend .status-legend [data-status]{gap:5px;align-items:center;min-width:0}
+.legend .status-dot,.tree-person-status::before,.tree-sheet-status::before,.tree-status-text::before{
+ display:inline-block;content:"";width:.7em;height:.7em;min-width:.7em;
+ background:var(--status-dot,#e0e5ea);border-radius:50%;border:1px solid var(--status-ink,#52606b);vertical-align:.02em;
+}
+.tree-person-status::before,.tree-sheet-status::before,.tree-status-text::before{margin-inline-end:5px}
+.tree-person[data-status] .tree-person-status,.tree-sheet-status[data-status],.tree-status-text{
+ color:var(--status-ink,var(--tree-status));font-weight:700;
+}
+.tree-search-item .tree-status-text{opacity:1}
+.list-card[data-status="HYPOTHESIS"],.discovery[data-status="HYPOTHESIS"]{border:2px dashed var(--status-hypothesis-ink)}
+@media(max-width:480px){
+ .legend .status-legend{flex:1 0 100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 6px;padding:2px 6px;font-size:11px}
+ .legend .status-legend [data-status]{align-items:flex-start;line-height:1.2}
+ .legend .status-dot{margin-top:2px}
+}
+@media(orientation:landscape) and (max-height:520px){
+ .legend .status-legend{font-size:11px;gap:3px 9px}
+}
