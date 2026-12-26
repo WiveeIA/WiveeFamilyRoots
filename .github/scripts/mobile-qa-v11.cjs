@@ -222,7 +222,7 @@ async function detailDelta(page,withShot){
  const source='https://pamyat-naroda.ru/heroes/memorial-chelovek_dopolnitelnoe_donesenie72428594/';
  assert.equal(await candidate.locator('a.source-link').getAttribute('href'),source,'candidate primary route link');
  assert.equal(await candidate.locator('a.source-link').getAttribute('rel'),'noopener noreferrer');
- if(withShot)sample('v11-sheet',await page.screenshot({type:'jpeg',quality:68}));
+ if(withShot)sample('v11-sheet',await page.screenshot({animations:'disabled',type:'jpeg',quality:68}));
  await closePreserves(page);
  await page.locator('[data-panel="discoveries"]').click();
  const leads=await page.locator('#historic-leads').innerText();
@@ -241,11 +241,11 @@ async function detailDelta(page,withShot){
  const ie=page.locator('.tree-edge[data-kind="POSSIBLE_IDENTITY"]');
  assert.equal(await ie.count(),1);
  assert.equal(await ie.evaluate(e=>getComputedStyle(e).strokeDasharray),'8px, 7px');
- if(withShot)sample('efim-candidate-sheet',await page.screenshot({type:'jpeg',quality:80}));
+ if(withShot)sample('efim-candidate-sheet',await page.screenshot({animations:'disabled',type:'jpeg',quality:80}));
  await closePreserves(page);
  await page.evaluate(id=>publicTreeController.center(id,.72),ancestor.id);
  await page.evaluate(()=>{const stage=document.getElementById('stage');stage.focus();stage.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowLeft',bubbles:true}));});
- if(withShot)sample('efim-candidate-tree',await page.screenshot({type:'jpeg',quality:80}));
+ if(withShot)sample('efim-candidate-tree',await page.screenshot({animations:'disabled',type:'jpeg',quality:80}));
  // Hypothesis is never styled or described as a documented/family fact.
  const possible=hypotheses[0];
  await searchOpen(page,possible);
@@ -351,7 +351,7 @@ async function candidateMobile(page,w,h){
  });
  assert(ratios.every(r=>r>=4.5),'candidate text contrast must pass 4.5:1');
  assert.equal(await page.locator('#sheet-body [data-identity-target="'+ancestor.id+'"]').count(),1);
- sample('candidate-'+w+'x'+h+'-sheet',await page.screenshot({type:'jpeg',quality:76}));
+ sample('candidate-'+w+'x'+h+'-sheet',await page.screenshot({animations:'disabled',type:'jpeg',quality:76}));
  // Closing the sheet keeps the camera; explicit two-card focus fits both actual cards.
  await closePreserves(page);
  await searchOpen(page,historical);
@@ -359,7 +359,7 @@ async function candidateMobile(page,w,h){
  await page.locator('#person-sheet').waitFor({state:'hidden'});
  const av=await visualAudit(page);
  assert(inside(av.boxes.find(v=>v.id===ancestor.id),av.stage)&&inside(av.boxes.find(v=>v.id===historical.id),av.stage),'both identity cards visible in preview');
- sample('candidate-'+w+'x'+h+'-tree',await page.screenshot({type:'jpeg',quality:76}));
+ sample('candidate-'+w+'x'+h+'-tree',await page.screenshot({animations:'disabled',type:'jpeg',quality:76}));
  await assertStats(page);
  return 'PASS_CANDIDATE_TOUCH_PAN_ZOOM_SHEET';
 }
@@ -392,7 +392,7 @@ async function run(browser,w,h,mobile){
    assert(fontSizes.every(n=>n*audit.zoom>=12),'HOME full name text too small');
    for(const n of [root,...parents]){const b=audit.boxes.find(x=>x.id===n.id);assert(inside(b,audit.stage),'portrait HOME loses close family card');assert(b.w>=47.5&&b.h>=47.5,'portrait HOME family card not tappable');}
    pose='PASS';
-   if((w===360&&h===812)||(w===412&&h===915))sample('v11-'+w+'x'+h,await page.screenshot({type:'jpeg',quality:68}));
+   if((w===360&&h===812)||(w===412&&h===915))sample('v11-'+w+'x'+h,await page.screenshot({animations:'disabled',type:'jpeg',quality:68}));
   }
   await page.locator('#fit-view').click();audit=await visualAudit(page);assertVisual(audit);
   assert.equal(await page.locator('.tree-person:not([hidden])').count(),25,'full tree hides or counts unknown slots');
@@ -400,7 +400,7 @@ async function run(browser,w,h,mobile){
   assert(audit.boxes.every(b=>inside(b,audit.stage)),'changed layout fit clips visible card');
  await edgeStyleAudit(page,'FAMILY_REPORTED',21,null);
  await edgeStyleAudit(page,'HYPOTHESIS',3,[8,7]);
-  if(!mobile)sample('v11-desktop',await page.screenshot({type:'jpeg',quality:68}));
+  if(!mobile)sample('v11-desktop',await page.screenshot({animations:'disabled',type:'jpeg',quality:68}));
   const candidateCheck=(mobile&&h>w&&[360,393,412].includes(w))?await candidateMobile(page,w,h):'NOT_RUN_OTHER_VIEWPORT';
   const details=(w===412&&h===915)?await detailDelta(page,true):'NOT_RUN_REPRESENTATIVE_ONLY';
   const gestureDelta=(w===412&&h===915)?await touchHomeDelta(page):'NOT_RUN_REPRESENTATIVE_ONLY';
