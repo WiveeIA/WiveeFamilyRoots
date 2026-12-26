@@ -64,3 +64,7 @@
 .tree-identity-section{margin:14px 0;padding:12px;border:2px dashed #ffd06c;border-radius:11px;}
 .tree-identity-link{display:block;width:100%;margin-top:8px;min-height:48px;}
 .tree-historical-leads .source-link{display:block;margin-top:8px;min-height:48px;display:flex;align-items:center;}
+
+/* High-contrast gold candidate labels override light-card text colours. */
+.tree-person[data-status="HYPOTHESIS"][data-entity-type="HISTORICAL_CANDIDATE"] .tree-person-years{color:#fff4d4;}
+.tree-person[data-status="HYPOTHESIS"][data-entity-type="HISTORICAL_CANDIDATE"] .tree-person-status,.tree-person[data-status="HYPOTHESIS"][data-entity-type="HISTORICAL_CANDIDATE"] .tree-person-role{color:#ffd06c;}

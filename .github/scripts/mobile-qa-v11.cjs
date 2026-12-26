@@ -344,6 +344,12 @@ async function candidateMobile(page,w,h){
  assert.match(await page.locator('#sheet-body').innerText(),/Белгородская область/u);
  assert.equal(await page.locator('#sheet-body .source-link').count(),3);
  assert.equal(await card(page,historical.id).evaluate(el=>getComputedStyle(el).borderLeftColor),'rgb(255, 208, 108)');
+ const ratios=await card(page,historical.id).evaluate(el=>{
+   const lum=x=>{const c=x.match(/[0-9.]+/g).slice(0,3).map(Number).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;});return .2126*c[0]+.7152*c[1]+.0722*c[2];};
+   const bg=lum(getComputedStyle(el).backgroundColor);
+   return ['.tree-person-role','.tree-person-name','.tree-person-years','.tree-person-status'].map(s=>{const fg=lum(getComputedStyle(el.querySelector(s)).color);return (Math.max(bg,fg)+.05)/(Math.min(bg,fg)+.05);});
+ });
+ assert(ratios.every(r=>r>=4.5),'candidate text contrast must pass 4.5:1');
  assert.equal(await page.locator('#sheet-body [data-identity-target="'+ancestor.id+'"]').count(),1);
  sample('candidate-'+w+'x'+h+'-sheet',await page.screenshot({type:'jpeg',quality:76}));
  // Closing the sheet keeps the camera; explicit two-card focus fits both actual cards.
