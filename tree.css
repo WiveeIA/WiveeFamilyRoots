@@ -56,3 +56,11 @@
 .tree-edge[data-status="FAMILY_REPORTED"]{stroke:var(--status-family-dot,#71b9fa)}
 .tree-edge[data-status="HYPOTHESIS"]{stroke:var(--status-hypothesis-dot,#ffd06c);stroke-dasharray:8 7;opacity:.95}
 .tree-edge[data-status="UNKNOWN_IDENTITY"]{stroke:var(--status-unknown-dot,#e0e5ea);stroke-dasharray:1 7}
+
+/* Historical candidates: distinguish possible identity from a parent edge. */
+.tree-person[data-entity-type="HISTORICAL_CANDIDATE"]{background:#533c17;border:2px dashed #ffd06c;border-left:5px solid #ffd06c;color:#fff4d4;}
+.tree-person[data-entity-type="HISTORICAL_CANDIDATE"] .tree-person-role,.tree-person[data-entity-type="HISTORICAL_CANDIDATE"] .tree-person-status{color:#ffd06c;}
+.tree-edge[data-kind="POSSIBLE_IDENTITY"]{stroke:#ffd06c;stroke-dasharray:8 7;opacity:1;}
+.tree-identity-section{margin:14px 0;padding:12px;border:2px dashed #ffd06c;border-radius:11px;}
+.tree-identity-link{display:block;width:100%;margin-top:8px;min-height:48px;}
+.tree-historical-leads .source-link{display:block;margin-top:8px;min-height:48px;display:flex;align-items:center;}
