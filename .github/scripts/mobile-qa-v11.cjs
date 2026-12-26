@@ -1,5 +1,5 @@
 'use strict';
-// V1.2.3 delta-only browser acceptance. Chrome runs on GitHub Actions, never
+// V1.2.4 delta-only browser acceptance. Chrome runs on GitHub Actions, never
 // on a real Android device; no private archive inputs nor network writes.
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
@@ -8,7 +8,7 @@ const staticOnly=process.argv.includes('--preflight');
 const base=new URL(staticOnly?'http://127.0.0.1:8765/':process.env.PUBLIC_URL);
 if(!base.pathname.endsWith('/'))base.pathname+='/';
 const sha=x=>crypto.createHash('sha256').update(x).digest('hex');
-const sizes=[[320,640],[360,812],[375,812],[390,844],[412,915],[480,960]];
+const sizes=[[320,640],[360,812],[375,812],[390,844],[393,873],[412,915],[480,960]];
 const checks=[];
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
 const fileNames=['index.html','app.js','style.css','tree.js','tree.css','graph.json'];
@@ -39,20 +39,20 @@ const expectedLegend=Object.freeze({
  HYPOTHESIS:{label:'Исследовательская гипотеза',color:'rgb(255, 208, 108)'},
  UNKNOWN_IDENTITY:{label:'Сведения отсутствуют',color:'rgb(224, 229, 234)'},
 });
-const assertStats=async page=>assert.equal((await page.locator('#stats').innerText()).trim(),'22 персоны · 21 связь · 2 гипотезы','reported person/relation and hypothesis counters; Russian plurals');
+const assertStats=async page=>assert.equal((await page.locator('#stats').innerText()).trim(),'22 персоны · 21 связь · 3 гипотезы','reported person/relation and hypothesis counters; Russian plurals');
 function preflight(){
- assert.deepEqual([nodes.length,family.length,hypotheses.length,slots.length],[39,22,2,15],'node identity denominator');
- assert.equal(byId.size,39,'duplicate opaque ID');
- assert.equal(edges.length,38,'edge denominator');
- assert.deepEqual([data.stats.persons,data.stats.relations,data.stats.hypotheses,data.stats.unknownPositions],[22,21,2,15]);
+ assert.deepEqual([nodes.length,family.length,hypotheses.length,slots.length],[40,22,3,15],'node identity denominator');
+ assert.equal(byId.size,40,'duplicate opaque ID');
+ assert.equal(edges.length,39,'edge denominator');
+ assert.deepEqual([data.stats.persons,data.stats.relations,data.stats.hypotheses,data.stats.unknownPositions],[22,21,3,15]);
  assert.equal(edges.filter(e=>e.status=== 'FAMILY_REPORTED').length,21);
  assert.deepEqual(['CHILD_OF','SIBLING_OF','SPOUSE_OF'].map(kind=>edges.filter(e=>e.kind===kind&&e.status==='FAMILY_REPORTED').length),[13,7,1],'exact reported relation kinds');
  assert(edges.every(e=>Object.keys(e).sort().join(',')==='from,kind,status,to'),'non-allowlisted field in public edge');
- assert.equal(edges.filter(e=>e.status==='HYPOTHESIS').length,2);
+ assert.equal(edges.filter(e=>e.status==='HYPOTHESIS').length,3);
  assert.equal(edges.filter(e=>e.status==='UNKNOWN_IDENTITY'&&e.kind==='UNKNOWN_PARENT').length,15);
  assert(edges.every(e=>byId.has(e.from)&&byId.has(e.to)&&e.from!==e.to),'dangling/self edge');
  const seen=new Set([root.id]);for(let i=0;i<nodes.length;i++)for(const e of edges){if(seen.has(e.from)||seen.has(e.to)){seen.add(e.from);seen.add(e.to);}}
- assert.equal(seen.size,39,'not one connected graph');
+ assert.equal(seen.size,40,'not one connected graph');
  assert.equal(parents.length,2,'home: root and both known parents');
  const raisa=nodes.find(n=>n.id==='n_aacbab6e414eecb3'); const sister=nodes.find(n=>n.id==='n_5f39bcf48db67c8a'); const valya=nodes.find(n=>n.id==='n_53e476a4bb010f34');
  assert(raisa&&raisa.status==='FAMILY_REPORTED'&&raisa.name==='Раиса (точное ФИО спорно)'&&raisa.details.some(x=>x.includes('документального подтверждения пока нет')),'maternal role must be testimony, identity remains disputed');
@@ -74,33 +74,42 @@ function preflight(){
  assert(slotChild&&slotNode,'known person with a missing parent position required');
  assert(slots.every(n=>n.collapsedByDefault===true),'missing parent positions default collapsed');
  assert(family.concat(hypotheses).every(n=>!n.collapsedByDefault),'existing people incorrectly hidden as unknown');
- assert(nodes.every(n=>Object.keys(n).every(k=>expectedKeys.includes(k))),'non-allowlisted data field in public node');
+ assert(nodes.every(n=>Object.keys(n).every(k=>expectedKeys.includes(k)||(n.id==='n_hist_efim_1919'&&['entityType','countAsRelative'].includes(k)))),'non-allowlisted data field in public node');
  // User approved full known names, but did not authorize publication of
  // contacts, exact addresses, medical history or exact dates of living people.
  // Research-update dates are permitted; examine personal nodes only.
  const exactDate=/(?:\b\d{4}-\d{1,2}-\d{1,2}\b|\b\d{1,2}[./]\d{1,2}[./]\d{2,4}\b|\b\d{1,2}\s+(?:января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря))/iu;
  const privateText=/[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}|(?:\+7|8)[ -]?\(?\d{3}\)?[ -]?\d{3}[ -]?\d{2}[ -]?\d{2}|(?:ул\.|улица|квартира|кв\.|дом\s+\d+|номер\s+паспорта|диагноз|медицинск|причин[аы]\s+смерти|болезнь|болел|перен[её]с\s+операц|детдом|детский\s+дом|телефон|адрес\s+проживания)/iu;
- const deceasedDateLines=new Set(['Год рождения: 1946. Записанная дата — 1 января; фактический день рождения не установлен.','Дата смерти: 20 декабря 2024 года (по семейной анкете).']);
- assert.equal(grandfather.years,'1946 — 2024','family-reported life years');
+ const deceasedDateLines=new Set(['Год рождения: 1946. Записанная дата — 1 января; фактический день рождения не установлен.','По уточнению семьи, 20 декабря 2024 года — дата похорон; точная дата смерти не установлена.']);
+ assert.equal(grandfather.years,'1946 — дата смерти не установлена','family-reported life years');
  for(const field of deceasedDateLines) assert(grandfather.details.includes(field),'deceased date provenance missing');
  for(const n of nodes){
   const details=n===grandfather&&Array.isArray(n.details)?n.details.filter(x=>!deceasedDateLines.has(x)):n.details;
   const personal=JSON.stringify([n.label,n.name,n.role,n.relation,n.years,details]);
   assert(!exactDate.test(personal),'exact personal date in public node');assert(!privateText.test(personal),'sensitive detail in public node');
  }
- assert(grandfather.details.some(x=>x==='Дата смерти: 20 декабря 2024 года (по семейной анкете).'),'superseding family testimony death date missing');
+ assert(grandfather.details.some(x=>x==='По уточнению семьи, 20 декабря 2024 года — дата похорон; точная дата смерти не установлена.'),'superseding family testimony burial date missing');
+ const h=byId.get('n_hist_efim_1919');
+ assert(h&&h.status==='HYPOTHESIS'&&h.entityType==='HISTORICAL_CANDIDATE'&&h.countAsRelative===false&&h.id!==ancestor.id&&h.years.includes('1919'));
+ assert.deepEqual(edges.filter(e=>[e.from,e.to].includes(h.id)),[{from:ancestor.id,to:h.id,status:'HYPOTHESIS',kind:'POSSIBLE_IDENTITY'}]);
+ assert(h.details.some(x=>x.includes('Белгородская область'))&&h.details.some(x=>x.includes('не доказано')));
+ assert(!JSON.stringify(h).includes('6466483'),'historical party ticket not permitted');
  const lead=(data.historicalLeads||[]).find(n=>n.name==='Сыряный Ефим Иосифович');
  assert(lead&&lead.status==='HYPOTHESIS'&&lead.relatedId===ancestor.id&&!byId.has(lead.id),'separate historical candidate missing/conflated');
- assert(/1938\D+1939/u.test(JSON.stringify([lead.text,lead.details])),'historical conscription years missing');
+ assert(/1938/u.test(JSON.stringify([lead.text,lead.details]))&&/1939/u.test(JSON.stringify([lead.text,lead.details])),'historical conscription years missing');
  assert(!/\b1919\b/u.test(JSON.stringify([ancestor.years,ancestor.details])),'historical candidate year copied into family ancestor');
  assert(Object.keys(data).every(k=>['title','subtitle','updated','nodes','edges','discoveries','stats','historicalLeads'].includes(k)),'unexpected public data field');
  assert(data.discoveries.every(x=>Object.keys(x).sort().join(',')==='date,text,title'),'non-allowlisted discovery field');
- assert((data.historicalLeads||[]).every(x=>Object.keys(x).sort().join(',')==='details,id,name,relatedId,sourceLabel,sourceUrl,status,text,title,years'),'non-allowlisted historical lead field');
+ assert((data.historicalLeads||[]).every(x=>Object.keys(x).sort().join(',')==='candidateId,details,id,name,relatedId,sourceLabel,sourceUrl,status,text,title,years'),'non-allowlisted historical lead field');
  assert(Object.keys(data.stats).sort().join(',')==='hypotheses,persons,relations,unknownPositions','non-allowlisted public stats field');
  const publicJson=JSON.stringify(data);
  assert(!/(?:drive\.google\.com|chatgpt\.com\/api\/library|libfile_[a-z0-9_~-]+|\.(?:sqlite3?|ged|ogg|mp4)\b|\/(?:workspace|home\/agent)\/|\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b)/iu.test(publicJson),'private attachment, source path or contact in public graph');
  assert.equal(lead.sourceUrl,'https://pamyat-naroda.ru/heroes/memorial-chelovek_dopolnitelnoe_donesenie72428594/','historical public source link');
- return {persons:22,hypotheses:2,unknownSlots:15,edges:38,privacy:'PASS_SCOPED_PUBLIC_FIELDS'};
+ assert.equal(lead.candidateId,h.id,'candidate leads must reference same historical node');
+ assert(lead.details[0].includes('Белгородская область (Воронежская в анкете)')&&lead.details[1].includes('Станично-Луганском районе Ворошиловградской области'));
+ assert(!grandfather.details.some(x=>x.startsWith('Дата смерти: 20 декабря')),'old death date must be rejected');
+ assert.equal(nodes.filter(n=>n.entityType==='HISTORICAL_CANDIDATE').length,1);
+ return {persons:22,hypotheses:3,unknownSlots:15,edges:39,privacy:'PASS_SCOPED_PUBLIC_FIELDS'};
 }
 async function waitPublished(){
  const end=Date.now()+150000;
@@ -196,7 +205,7 @@ async function closePreserves(page){
 async function detailDelta(page,withShot){
  // A previously collapsed known ancestor can be found by full name and centered.
  await page.locator('[data-panel="people"]').click();
- assert.equal(await page.locator('#people-list .list-card').count(),24,'unknown positions must not count in family list');
+ assert.equal(await page.locator('#people-list .list-card').count(),25,'unknown positions must not count in family list');
  await page.locator('#toggle-mother').click();assert.equal(await page.locator('#toggle-mother').getAttribute('aria-expanded'),'false');
  await page.locator('#panel-close').click();
  await searchOpen(page,ancestor);
@@ -209,16 +218,34 @@ async function detailDelta(page,withShot){
  assert.equal(await candidate.getAttribute('data-status'),'HYPOTHESIS');
  const candidateText=await candidate.innerText();
  assert.match(candidateText,/Возможная идентификация \(не доказана\)/u);
- assert.match(candidateText,/Сыряный Ефим Иосифович/u);assert.match(candidateText,/\b1919\b/u);assert.match(candidateText,/1938\D+1939/u);
+ assert.match(candidateText,/Сыряный Ефим Иосифович/u);assert.match(candidateText,/\b1919\b/u);assert.match(candidateText,/1938/u);assert.match(candidateText,/1939/u);
  const source='https://pamyat-naroda.ru/heroes/memorial-chelovek_dopolnitelnoe_donesenie72428594/';
  assert.equal(await candidate.locator('a.source-link').getAttribute('href'),source,'candidate primary route link');
  assert.equal(await candidate.locator('a.source-link').getAttribute('rel'),'noopener noreferrer');
- if(withShot)sample('v11-sheet',await page.screenshot({type:'jpeg',quality:68}));
+ if(withShot)sample('v11-sheet',await page.screenshot({animations:'disabled',type:'jpeg',quality:68}));
  await closePreserves(page);
  await page.locator('[data-panel="discoveries"]').click();
  const leads=await page.locator('#historic-leads').innerText();
- assert.match(leads,/Сыряный Ефим Иосифович/u);assert.match(leads,/1938\D+1939/u);assert.match(leads,/Принадлежность к семье не установлена/u);
+ assert.match(leads,/Сыряный Ефим Иосифович/u);assert.match(leads,/1938/u);assert.match(leads,/1939/u);assert.match(leads,/Принадлежность к семье не установлена/u);
  await page.locator('#panel-close').click();
+ // Actual candidate node: independent identity, not a parent or child.
+ const historical=byId.get('n_hist_efim_1919');
+ await searchOpen(page,historical);
+ assert.match(await page.locator('#sheet-body').innerText(),/Возможное тождество личности/u);
+ assert.match(await page.locator('#sheet-body').innerText(),/Не родственная связь/u);
+ assert.doesNotMatch(await page.locator('#sheet-body').innerText(),/Родитель: Сыряный Ефим Осипович|Ребёнок: Сыряный Ефим Осипович/u);
+ assert.equal(await page.locator('#sheet-body .source-link').count(),3);
+ const hc=card(page,historical.id);
+ assert.equal(await hc.getAttribute('data-status'),'HYPOTHESIS');
+ assert.equal(await hc.evaluate(e=>getComputedStyle(e).borderLeftColor),'rgb(255, 208, 108)');
+ const ie=page.locator('.tree-edge[data-kind="POSSIBLE_IDENTITY"]');
+ assert.equal(await ie.count(),1);
+ assert.equal(await ie.evaluate(e=>getComputedStyle(e).strokeDasharray),'8px, 7px');
+ if(withShot)sample('efim-candidate-sheet',await page.screenshot({animations:'disabled',type:'jpeg',quality:80}));
+ await closePreserves(page);
+ await page.evaluate(id=>publicTreeController.center(id,.72),ancestor.id);
+ await page.evaluate(()=>{const stage=document.getElementById('stage');stage.focus();stage.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowLeft',bubbles:true}));});
+ if(withShot)sample('efim-candidate-tree',await page.screenshot({animations:'disabled',type:'jpeg',quality:80}));
  // Hypothesis is never styled or described as a documented/family fact.
  const possible=hypotheses[0];
  await searchOpen(page,possible);
@@ -292,6 +319,50 @@ async function touchHomeDelta(page){
  const a2=await page.evaluate(()=>publicTreeController.getView());assert.equal(a2.viewMode,'full','pinch HOME must reveal full graph'); assert(a2.scale>z.scale,'pinch should increase scale');
  return 'PASS_CDP_HOME_DELTA';
 }
+async function candidateMobile(page,w,h){
+ const historical=byId.get('n_hist_efim_1919');
+ await page.locator('#fit-view').click();
+ const e=page.locator('.tree-edge[data-kind="POSSIBLE_IDENTITY"]');
+ assert.equal(await e.count(),1);
+ assert.equal(await e.evaluate(x=>getComputedStyle(x).strokeDasharray),'8px, 7px');
+ const before=await page.evaluate(()=>publicTreeController.getView());
+ await page.locator('#zoom-in').click();
+ const zoomed=await page.evaluate(()=>publicTreeController.getView());
+ assert(zoomed.scale>before.scale,'candidate zoom control');
+ const stage=await page.locator('#stage').boundingBox();
+ const cdp=await page.context().newCDPSession(page);
+ const x=Math.round(stage.x+stage.width*.60),y=Math.round(stage.y+stage.height*.58);
+ await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+ await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x-55,y:y+30}]});
+ await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+ const moved=await page.evaluate(()=>publicTreeController.getView());
+ assert(moved.x!==zoomed.x||moved.y!==zoomed.y,'touch pan must change viewport');
+ await cdp.detach();
+ await searchOpen(page,historical);
+ assert.match(await page.locator('#sheet-title').innerText(),/Сыряный Ефим Иосифович/u);
+ assert.match(await page.locator('#sheet-body').innerText(),/Не родственная связь/u);
+ assert.match(await page.locator('#sheet-body').innerText(),/Белгородская область/u);
+ assert.equal(await page.locator('#sheet-body .source-link').count(),3);
+ assert.equal(await card(page,historical.id).evaluate(el=>getComputedStyle(el).borderLeftColor),'rgb(255, 208, 108)');
+ const ratios=await card(page,historical.id).evaluate(el=>{
+   const lum=x=>{const c=x.match(/[0-9.]+/g).slice(0,3).map(Number).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;});return .2126*c[0]+.7152*c[1]+.0722*c[2];};
+   const bg=lum(getComputedStyle(el).backgroundColor);
+   return ['.tree-person-role','.tree-person-name','.tree-person-years','.tree-person-status'].map(s=>{const fg=lum(getComputedStyle(el.querySelector(s)).color);return (Math.max(bg,fg)+.05)/(Math.min(bg,fg)+.05);});
+ });
+ assert(ratios.every(r=>r>=4.5),'candidate text contrast must pass 4.5:1');
+ assert.equal(await page.locator('#sheet-body [data-identity-target="'+ancestor.id+'"]').count(),1);
+ sample('candidate-'+w+'x'+h+'-sheet',await page.screenshot({animations:'disabled',type:'jpeg',quality:76}));
+ // Closing the sheet keeps the camera; explicit two-card focus fits both actual cards.
+ await closePreserves(page);
+ await searchOpen(page,historical);
+ await page.locator('#sheet-body [data-identity-pair]').click();
+ await page.locator('#person-sheet').waitFor({state:'hidden'});
+ const av=await visualAudit(page);
+ assert(inside(av.boxes.find(v=>v.id===ancestor.id),av.stage)&&inside(av.boxes.find(v=>v.id===historical.id),av.stage),'both identity cards visible in preview');
+ sample('candidate-'+w+'x'+h+'-tree',await page.screenshot({animations:'disabled',type:'jpeg',quality:76}));
+ await assertStats(page);
+ return 'PASS_CANDIDATE_TOUCH_PAN_ZOOM_SHEET';
+}
 async function run(browser,w,h,mobile){
  const page=await browser.newPage({viewport:{width:w,height:h},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:1});
  const errors=[],outside=[];
@@ -304,9 +375,9 @@ async function run(browser,w,h,mobile){
   await page.waitForFunction(expected=>window.publicTreeController&&document.querySelectorAll('.tree-person').length===expected,nodes.length);
   assert.equal(await page.locator('.tree-person[data-status="UNKNOWN_IDENTITY"]:not([hidden])').count(),0);
   const initial=await page.evaluate(()=>publicTreeController.getView());
-  assert.equal(initial.availableIds.length,24,'24 identities logically available, slots excluded');
+  assert.equal(initial.availableIds.length,25,'25 identities logically available, slots excluded');
   assert.equal(await page.locator('.tree-person:not([hidden])').count(),initial.visibleIds.length,'base identity rendering');
-  assert([3,24].includes(initial.visibleIds.length),'unexpected initial view subset');
+  assert([3,25].includes(initial.visibleIds.length),'unexpected initial view subset');
   await assertStats(page);
   const title=await card(page,grandfather.id).locator('.tree-person-name').textContent();
   assert.equal(title.trim(),grandfather.name,'full name in card');
@@ -321,19 +392,20 @@ async function run(browser,w,h,mobile){
    assert(fontSizes.every(n=>n*audit.zoom>=12),'HOME full name text too small');
    for(const n of [root,...parents]){const b=audit.boxes.find(x=>x.id===n.id);assert(inside(b,audit.stage),'portrait HOME loses close family card');assert(b.w>=47.5&&b.h>=47.5,'portrait HOME family card not tappable');}
    pose='PASS';
-   if((w===360&&h===812)||(w===412&&h===915))sample('v11-'+w+'x'+h,await page.screenshot({type:'jpeg',quality:68}));
+   if((w===360&&h===812)||(w===412&&h===915))sample('v11-'+w+'x'+h,await page.screenshot({animations:'disabled',type:'jpeg',quality:68}));
   }
   await page.locator('#fit-view').click();audit=await visualAudit(page);assertVisual(audit);
-  assert.equal(await page.locator('.tree-person:not([hidden])').count(),24,'full tree hides or counts unknown slots');
+  assert.equal(await page.locator('.tree-person:not([hidden])').count(),25,'full tree hides or counts unknown slots');
   assert.equal((await page.evaluate(()=>publicTreeController.getView())).viewMode,'full');
   assert(audit.boxes.every(b=>inside(b,audit.stage)),'changed layout fit clips visible card');
  await edgeStyleAudit(page,'FAMILY_REPORTED',21,null);
- await edgeStyleAudit(page,'HYPOTHESIS',2,[8,7]);
-  if(!mobile)sample('v11-desktop',await page.screenshot({type:'jpeg',quality:68}));
+ await edgeStyleAudit(page,'HYPOTHESIS',3,[8,7]);
+  if(!mobile)sample('v11-desktop',await page.screenshot({animations:'disabled',type:'jpeg',quality:68}));
+  const candidateCheck=(mobile&&h>w&&[360,393,412].includes(w))?await candidateMobile(page,w,h):'NOT_RUN_OTHER_VIEWPORT';
   const details=(w===412&&h===915)?await detailDelta(page,true):'NOT_RUN_REPRESENTATIVE_ONLY';
   const gestureDelta=(w===412&&h===915)?await touchHomeDelta(page):'NOT_RUN_REPRESENTATIVE_ONLY';
   assert.equal(errors.length,0,errors.join('; '));assert.equal(outside.length,0,'unexpected network requests');
-  checks.push({width:w,height:h,mobileEmulated:mobile,loadMs:Date.now()-start,horizontalOverflow:0,overlaps:0,clippedNames:0,controls:'PASS',homePortrait:pose,fit:'PASS',initialUnknownHidden:15,confidenceLegend,confidenceEdges:'PASS_REPORTED_AND_HYPOTHESIS',deltaDetails:details,gestureDelta,externalRequests:0,jsErrors:0});
+  checks.push({width:w,height:h,mobileEmulated:mobile,loadMs:Date.now()-start,horizontalOverflow:0,overlaps:0,clippedNames:0,controls:'PASS',homePortrait:pose,fit:'PASS',initialUnknownHidden:15,confidenceLegend,confidenceEdges:'PASS_REPORTED_AND_HYPOTHESIS',deltaDetails:details,candidateCheck,gestureDelta,externalRequests:0,jsErrors:0});
  }finally{await page.close();}
 }
 (async()=>{const preflightResult=preflight();
@@ -345,6 +417,6 @@ async function run(browser,w,h,mobile){
  const reused=reusePrior?{run:51733105102,commit:'187e7ba7425c33974db2a0e75550778da3528723',reason:'8 layout checks already PASS before grammatical assertion failure; runtime hashes byte-identical',layouts:sizes.slice(0,4).flatMap(([w,h])=>[[w,h],[h,w]])}:null;
  const browser=await chromium.launch(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE?{executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE,headless:true}:{channel:'chrome',headless:true});
  try{for(const [w,h] of checkedSizes){await run(browser,w,h,true);await run(browser,h,w,true);}await run(browser,1365,768,false);
- console.log('MOBILE_QA_RESULT '+JSON.stringify({status:'PASS',version:'V1.2.3',preflight:preflightResult,publishedHashes:hashes,reused,checks,realAndroid:'NOT_RUN',scope:'delta only'}));
+ console.log('MOBILE_QA_RESULT '+JSON.stringify({status:'PASS',version:'V1.2.4',preflight:preflightResult,publishedHashes:hashes,reused,checks,realAndroid:'NOT_RUN',scope:'delta only'}));
  }finally{await browser.close();}
-})().catch(e=>{console.error('MOBILE_QA_RESULT '+JSON.stringify({status:'FAIL',version:'V1.2.3',checks,error:String(e),realAndroid:'NOT_RUN'}));process.exitCode=1;});
+})().catch(e=>{console.error('MOBILE_QA_RESULT '+JSON.stringify({status:'FAIL',version:'V1.2.4',checks,error:String(e),realAndroid:'NOT_RUN'}));process.exitCode=1;});

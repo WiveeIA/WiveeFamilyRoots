@@ -144,7 +144,7 @@
       edgeLayer.replaceChildren(); nodeLayer.replaceChildren(); cards.clear();
       for (const n of nodes) {
         const id = String(n.id), c = el('button', `tree-person tree-line-${n.line === 'father' || n.line === 'mother' ? n.line : 'root'}`);
-        c.type = 'button'; c.dataset.id = id; c.dataset.status = statusOf(n.status);
+        c.type = 'button'; c.dataset.id = id; c.dataset.status = statusOf(n.status); if(n.entityType==='HISTORICAL_CANDIDATE')c.dataset.entityType=n.entityType;
         c.style.left = `${n.x}px`; c.style.top = `${n.y}px`;
         const name=displayName(n),role=displayRole(n),years=displayYears(n);
         c.setAttribute('aria-label', [name,role,years,branchLabel(n.line),labelStatus(n.status)].filter(Boolean).join(', '));
@@ -166,7 +166,7 @@
         const ac=cardSize(a),bc=cardSize(b),ap=pos(a),bp=pos(b),dx=bp.x-ap.x,dy=bp.y-ap.y;
         let x1, y1, x2, y2, d;
         // Attach to the nearest appropriate card side, using right angles for a legible tree.
-        if (!['SIBLING_OF', 'SPOUSE_OF'].includes(edge.kind) && Math.abs(dy) > 0) {
+        if (!['SIBLING_OF', 'SPOUSE_OF','POSSIBLE_IDENTITY'].includes(edge.kind) && Math.abs(dy) > 0) {
           const sign = dy >= 0 ? 1 : -1;
           x1=ap.x;y1=ap.y+sign*ac.h/2;x2=bp.x;y2=bp.y-sign*bc.h/2;
           const mid = (y1 + y2) / 2;
@@ -209,6 +209,15 @@
       const p=pos(n);tx=w/2-p.x*scale;ty=h/2-p.y*scale;
       if (mark) userMoved = true; didInitialize = true; apply(); return true;
     }
+    function centerIdentity(id){
+      const edge=data.edges.find(e=>e.kind==='POSSIBLE_IDENTITY'&&(String(e.from)===String(id)||String(e.to)===String(id)));
+      if(!edge)return false;
+      const pair=[byId.get(String(edge.from)),byId.get(String(edge.to))];
+      if(pair.some(n=>!n||!eligible(n)))return false;
+      leaveFocus();
+      for(const n of pair)if(!visible(n))setBranchCollapsed(n.line,false,false);
+      return fitNodes(pair,true,.95);
+    }
     function home(mark=true){
       if(!root)return fit(mark);
       const {w,h}=viewport();if(!w||!h)return false;
@@ -243,6 +252,18 @@
         b.setAttribute('aria-expanded', String(!isCollapsed));
       }
     }
+    function appendCandidateSources(n){
+      if(n.entityType!=='HISTORICAL_CANDIDATE')return;
+      const section=el('section','tree-historical-leads');
+      section.append(el('h3','','Архивные источники'));
+      const sources=[
+        ['Анкета розыска 1954 года','https://pamyat-naroda.ru/heroes/memorial-chelovek_dopolnitelnoe_donesenie72428594/'],
+        ['Наградной лист, февраль 1945','https://pamyat-naroda.ru/heroes/podvig-chelovek_nagrazhdenie24008116/'],
+        ['Наградной лист, май 1945','https://pamyat-naroda.ru/heroes/podvig-chelovek_nagrazhdenie24421497/']
+      ];
+      for(const [label,url] of sources){const a=el('a','source-link',label);a.href=url;a.target='_blank';a.rel='noopener noreferrer';section.append(a);}
+      sheetBody.append(section);
+    }
     function appendHistoricalLeads(n){
       if(!Array.isArray(data.historicalLeads))return;
       const leads=data.historicalLeads.filter(l=>l&&String(l.relatedId)===idOf(n)&&l.status==='HYPOTHESIS');
@@ -268,15 +289,23 @@
       if (!sheetIsOpen()) previousFocus = source || document.activeElement;
       activeId = String(id); for (const [key, card] of cards) card.classList.toggle('is-selected', key === activeId);
       sheetTitle.textContent=displayName(n);sheetBody.replaceChildren();
-      sheetBody.append(el('p','tree-sheet-meta',[displayRole(n),branchLabel(n.line),displayYears(n)].filter(Boolean).join(' · ')));
+      sheetBody.append(el('p','tree-sheet-meta',[displayRole(n),n.entityType==='HISTORICAL_CANDIDATE'?'Материнское направление поиска':branchLabel(n.line),displayYears(n)].filter(Boolean).join(' · ')));
       const status=el('p','tree-sheet-status',labelStatus(n.status));status.dataset.status=statusOf(n.status);sheetBody.append(status);
       if(statusOf(n.status)==='UNKNOWN_IDENTITY')sheetBody.append(el('p','tree-sheet-concept','Позиция биологического родителя предусмотрена. Имя и личность не установлены; не считается найденной персоной.'));
       const details=detailRows(n);
       if(details.length){const list=el('ul','tree-sheet-details');for(const row of details){const li=el('li','');if(row.label)li.append(el('strong','',`${row.label}: `));li.append(document.createTextNode(row.value));list.append(li);}sheetBody.append(list);}
       else if(statusOf(n.status)!=='UNKNOWN_IDENTITY')sheetBody.append(el('p','tree-sheet-empty','Дополнительных сведений пока нет.'));
-      appendHistoricalLeads(n);
+      appendHistoricalLeads(n);appendCandidateSources(n);
+      const identities=data.edges.filter(e=>e.kind==='POSSIBLE_IDENTITY'&&(String(e.from)===activeId||String(e.to)===activeId));
+      if(identities.length){const section=el('section','tree-identity-section');section.dataset.status='HYPOTHESIS';
+        section.append(el('h3','','Возможное тождество личности'),el('p','tree-sheet-concept','Не родственная связь. Совпадение личности не доказано.'));
+        for(const e of identities){const other=byId.get(String(e.from)===activeId?String(e.to):String(e.from));if(!other)continue;
+          const b=el('button','tree-branch-button tree-identity-link',displayName(other));b.type='button';b.dataset.identityTarget=idOf(other);section.append(b);}
+        const view=el('button','tree-branch-button tree-identity-link','Показать обе карточки на древе');view.type='button';view.dataset.identityPair=activeId;section.append(view);
+        sheetBody.append(section);
+      }
       const relatives=el('ul','tree-sheet-details');for(const e of data.edges){
-        const from=String(e.from),to=String(e.to);if(from!==activeId&&to!==activeId)continue;
+        const from=String(e.from),to=String(e.to);if(e.kind==='POSSIBLE_IDENTITY'||(from!==activeId&&to!==activeId))continue;
         const other=byId.get(from===activeId?to:from);if(!other||!visible(other))continue;
         const es=edgeStatus(e,n,other);const relation=es==='UNKNOWN_IDENTITY'?(from===activeId?'Позиция родителя':'Позиция потомка'):e.kind==='SIBLING_OF'?'Брат / сестра':e.kind==='SPOUSE_OF'?'Супруг / супруга':e.kind==='POSSIBLE_PARENT'?(from===activeId?'Возможный родитель':'Возможный ребёнок'):(from===activeId?'Родитель':'Ребёнок');
         const item=el('li','');
@@ -365,7 +394,7 @@
     on(stage,'keydown',e=>{if(e.target!==stage)return;switch(e.key){case '+':case '=':zoom(1.25);break;case '-':zoom(.8);break;case 'Home':home();break;case 'End':fit();break;case 'ArrowLeft':leaveFocus();tx+=65;break;case 'ArrowRight':leaveFocus();tx-=65;break;case 'ArrowUp':leaveFocus();ty+=65;break;case 'ArrowDown':leaveFocus();ty-=65;break;default:return;}e.preventDefault();userMoved=true;apply();});
     on($('fit-view'),'click',()=>fit());on($('home-view'),'click',()=>home());on($('zoom-in'),'click',()=>zoom(1.25));on($('zoom-out'),'click',()=>zoom(.8));on($('fullscreen'),'click',fullscreen);on(document,'fullscreenchange',syncFullscreen);
     for(const line of ['father','mother']) for(const b of document.querySelectorAll(`[data-tree-branch="${line}"],#toggle-${line}`)){ b.setAttribute('aria-expanded','true');on(b,'click',()=>toggleBranch(line)); }
-    on(sheetClose,'click',closePerson);on(sheet,'cancel',e=>{e.preventDefault();closePerson();});on(sheetBody,'click',e=>{const b=e.target.closest?.('[data-sheet-branch]');if(b){toggleBranch(b.dataset.sheetBranch);return;}const expand=e.target.closest?.('[data-reveal-ancestor]');if(expand&&activeId){const id=expand.dataset.revealAncestor;if(revealAncestor(activeId,id)){closePerson();center(id,Math.max(scale,.9));cards.get(id)?.focus({preventScroll:true});}}});
+    on(sheetClose,'click',closePerson);on(sheet,'cancel',e=>{e.preventDefault();closePerson();});on(sheetBody,'click',e=>{const pair=e.target.closest?.('[data-identity-pair]');if(pair){const id=pair.dataset.identityPair;closePerson();centerIdentity(id);return;}const target=e.target.closest?.('[data-identity-target]');if(target){const id=target.dataset.identityTarget;closePerson();center(id,Math.max(scale,.9));openPerson(id,cards.get(id));return;}const b=e.target.closest?.('[data-sheet-branch]');if(b){toggleBranch(b.dataset.sheetBranch);return;}const expand=e.target.closest?.('[data-reveal-ancestor]');if(expand&&activeId){const id=expand.dataset.revealAncestor;if(revealAncestor(activeId,id)){closePerson();center(id,Math.max(scale,.9));cards.get(id)?.focus({preventScroll:true});}}});
     on(search,'input',updateSearch);on(search,'focus',()=>{if(search.value)updateSearch();});on(search,'keydown',e=>{if(e.key==='Escape'){hideSearch();e.preventDefault();}else if(e.key==='ArrowDown'){searchResults?.querySelector('button')?.focus();e.preventDefault();}else if(e.key==='Enter'){const b=searchResults?.querySelector('button[data-search-id]');if(b){e.preventDefault();pickSearch(b.dataset.searchId,b);}}});
     on(searchResults,'click',e=>{const b=e.target.closest?.('[data-search-id]');if(b)pickSearch(b.dataset.searchId,b);});
     on(searchResults,'keydown',e=>{if(!['ArrowDown','ArrowUp'].includes(e.key))return;const buttons=[...searchResults.querySelectorAll('button[data-search-id]')];const i=buttons.indexOf(document.activeElement);if(e.key==='ArrowUp'&&i<=0)search.focus();else buttons[Math.max(0,Math.min(buttons.length-1,i+(e.key==='ArrowDown'?1:-1)))]?.focus();e.preventDefault();});
