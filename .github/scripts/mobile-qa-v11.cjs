@@ -346,9 +346,11 @@ async function candidateMobile(page,w,h){
  assert.equal(await card(page,historical.id).evaluate(el=>getComputedStyle(el).borderLeftColor),'rgb(255, 208, 108)');
  assert.equal(await page.locator('#sheet-body [data-identity-target="'+ancestor.id+'"]').count(),1);
  sample('candidate-'+w+'x'+h+'-sheet',await page.screenshot({type:'jpeg',quality:76}));
+ // Closing the sheet keeps the camera; explicit two-card focus fits both actual cards.
  await closePreserves(page);
- // Center between the related cards at phone-readable scale without making it a kin edge.
- await page.evaluate(({a,h})=>{publicTreeController.center(a,.60);const stage=document.getElementById('stage');stage.focus();stage.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowLeft',bubbles:true}));},{a:ancestor.id,h:historical.id});
+ await searchOpen(page,historical);
+ await page.locator('#sheet-body [data-identity-pair]').click();
+ await page.locator('#person-sheet').waitFor({state:'hidden'});
  const av=await visualAudit(page);
  assert(inside(av.boxes.find(v=>v.id===ancestor.id),av.stage)&&inside(av.boxes.find(v=>v.id===historical.id),av.stage),'both identity cards visible in preview');
  sample('candidate-'+w+'x'+h+'-tree',await page.screenshot({type:'jpeg',quality:76}));

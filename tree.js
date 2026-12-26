@@ -209,6 +209,15 @@
       const p=pos(n);tx=w/2-p.x*scale;ty=h/2-p.y*scale;
       if (mark) userMoved = true; didInitialize = true; apply(); return true;
     }
+    function centerIdentity(id){
+      const edge=data.edges.find(e=>e.kind==='POSSIBLE_IDENTITY'&&(String(e.from)===String(id)||String(e.to)===String(id)));
+      if(!edge)return false;
+      const pair=[byId.get(String(edge.from)),byId.get(String(edge.to))];
+      if(pair.some(n=>!n||!eligible(n)))return false;
+      leaveFocus();
+      for(const n of pair)if(!visible(n))setBranchCollapsed(n.line,false,false);
+      return fitNodes(pair,true,.95);
+    }
     function home(mark=true){
       if(!root)return fit(mark);
       const {w,h}=viewport();if(!w||!h)return false;
@@ -292,6 +301,7 @@
         section.append(el('h3','','Возможное тождество личности'),el('p','tree-sheet-concept','Не родственная связь. Совпадение личности не доказано.'));
         for(const e of identities){const other=byId.get(String(e.from)===activeId?String(e.to):String(e.from));if(!other)continue;
           const b=el('button','tree-branch-button tree-identity-link',displayName(other));b.type='button';b.dataset.identityTarget=idOf(other);section.append(b);}
+        const view=el('button','tree-branch-button tree-identity-link','Показать обе карточки на древе');view.type='button';view.dataset.identityPair=activeId;section.append(view);
         sheetBody.append(section);
       }
       const relatives=el('ul','tree-sheet-details');for(const e of data.edges){
@@ -384,7 +394,7 @@
     on(stage,'keydown',e=>{if(e.target!==stage)return;switch(e.key){case '+':case '=':zoom(1.25);break;case '-':zoom(.8);break;case 'Home':home();break;case 'End':fit();break;case 'ArrowLeft':leaveFocus();tx+=65;break;case 'ArrowRight':leaveFocus();tx-=65;break;case 'ArrowUp':leaveFocus();ty+=65;break;case 'ArrowDown':leaveFocus();ty-=65;break;default:return;}e.preventDefault();userMoved=true;apply();});
     on($('fit-view'),'click',()=>fit());on($('home-view'),'click',()=>home());on($('zoom-in'),'click',()=>zoom(1.25));on($('zoom-out'),'click',()=>zoom(.8));on($('fullscreen'),'click',fullscreen);on(document,'fullscreenchange',syncFullscreen);
     for(const line of ['father','mother']) for(const b of document.querySelectorAll(`[data-tree-branch="${line}"],#toggle-${line}`)){ b.setAttribute('aria-expanded','true');on(b,'click',()=>toggleBranch(line)); }
-    on(sheetClose,'click',closePerson);on(sheet,'cancel',e=>{e.preventDefault();closePerson();});on(sheetBody,'click',e=>{const target=e.target.closest?.('[data-identity-target]');if(target){const id=target.dataset.identityTarget;closePerson();center(id,Math.max(scale,.9));openPerson(id,cards.get(id));return;}const b=e.target.closest?.('[data-sheet-branch]');if(b){toggleBranch(b.dataset.sheetBranch);return;}const expand=e.target.closest?.('[data-reveal-ancestor]');if(expand&&activeId){const id=expand.dataset.revealAncestor;if(revealAncestor(activeId,id)){closePerson();center(id,Math.max(scale,.9));cards.get(id)?.focus({preventScroll:true});}}});
+    on(sheetClose,'click',closePerson);on(sheet,'cancel',e=>{e.preventDefault();closePerson();});on(sheetBody,'click',e=>{const pair=e.target.closest?.('[data-identity-pair]');if(pair){const id=pair.dataset.identityPair;closePerson();centerIdentity(id);return;}const target=e.target.closest?.('[data-identity-target]');if(target){const id=target.dataset.identityTarget;closePerson();center(id,Math.max(scale,.9));openPerson(id,cards.get(id));return;}const b=e.target.closest?.('[data-sheet-branch]');if(b){toggleBranch(b.dataset.sheetBranch);return;}const expand=e.target.closest?.('[data-reveal-ancestor]');if(expand&&activeId){const id=expand.dataset.revealAncestor;if(revealAncestor(activeId,id)){closePerson();center(id,Math.max(scale,.9));cards.get(id)?.focus({preventScroll:true});}}});
     on(search,'input',updateSearch);on(search,'focus',()=>{if(search.value)updateSearch();});on(search,'keydown',e=>{if(e.key==='Escape'){hideSearch();e.preventDefault();}else if(e.key==='ArrowDown'){searchResults?.querySelector('button')?.focus();e.preventDefault();}else if(e.key==='Enter'){const b=searchResults?.querySelector('button[data-search-id]');if(b){e.preventDefault();pickSearch(b.dataset.searchId,b);}}});
     on(searchResults,'click',e=>{const b=e.target.closest?.('[data-search-id]');if(b)pickSearch(b.dataset.searchId,b);});
     on(searchResults,'keydown',e=>{if(!['ArrowDown','ArrowUp'].includes(e.key))return;const buttons=[...searchResults.querySelectorAll('button[data-search-id]')];const i=buttons.indexOf(document.activeElement);if(e.key==='ArrowUp'&&i<=0)search.focus();else buttons[Math.max(0,Math.min(buttons.length-1,i+(e.key==='ArrowDown'?1:-1)))]?.focus();e.preventDefault();});
