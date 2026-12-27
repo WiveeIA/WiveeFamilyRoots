@@ -1,5 +1,5 @@
 'use strict';
-// V1.2.4 delta-only browser acceptance. Chrome runs on GitHub Actions, never
+// V1.2.5 delta-only browser acceptance. Chrome runs on GitHub Actions, never
 // on a real Android device; no private archive inputs nor network writes.
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
@@ -39,17 +39,17 @@ const expectedLegend=Object.freeze({
  HYPOTHESIS:{label:'Исследовательская гипотеза',color:'rgb(255, 208, 108)'},
  UNKNOWN_IDENTITY:{label:'Сведения отсутствуют',color:'rgb(224, 229, 234)'},
 });
-const assertStats=async page=>assert.equal((await page.locator('#stats').innerText()).trim(),'22 персоны · 21 связь · 3 гипотезы','reported person/relation and hypothesis counters; Russian plurals');
+const assertStats=async page=>assert.equal((await page.locator('#stats').innerText()).trim(),'23 персоны · 23 связи · 3 гипотезы','reported person/relation and hypothesis counters; Russian plurals');
 function preflight(){
- assert.deepEqual([nodes.length,family.length,hypotheses.length,slots.length],[40,22,3,15],'node identity denominator');
+ assert.deepEqual([nodes.length,family.length,hypotheses.length,slots.length],[40,23,3,14],'node identity denominator');
  assert.equal(byId.size,40,'duplicate opaque ID');
- assert.equal(edges.length,39,'edge denominator');
- assert.deepEqual([data.stats.persons,data.stats.relations,data.stats.hypotheses,data.stats.unknownPositions],[22,21,3,15]);
- assert.equal(edges.filter(e=>e.status=== 'FAMILY_REPORTED').length,21);
- assert.deepEqual(['CHILD_OF','SIBLING_OF','SPOUSE_OF'].map(kind=>edges.filter(e=>e.kind===kind&&e.status==='FAMILY_REPORTED').length),[13,7,1],'exact reported relation kinds');
+ assert.equal(edges.length,40,'edge denominator');
+ assert.deepEqual([data.stats.persons,data.stats.relations,data.stats.hypotheses,data.stats.unknownPositions],[23,23,3,14]);
+ assert.equal(edges.filter(e=>e.status=== 'FAMILY_REPORTED').length,23);
+ assert.deepEqual(['CHILD_OF','SIBLING_OF','SPOUSE_OF'].map(kind=>edges.filter(e=>e.kind===kind&&e.status==='FAMILY_REPORTED').length),[14,7,2],'exact reported relation kinds');
  assert(edges.every(e=>Object.keys(e).sort().join(',')==='from,kind,status,to'),'non-allowlisted field in public edge');
  assert.equal(edges.filter(e=>e.status==='HYPOTHESIS').length,3);
- assert.equal(edges.filter(e=>e.status==='UNKNOWN_IDENTITY'&&e.kind==='UNKNOWN_PARENT').length,15);
+ assert.equal(edges.filter(e=>e.status==='UNKNOWN_IDENTITY'&&e.kind==='UNKNOWN_PARENT').length,14);
  assert(edges.every(e=>byId.has(e.from)&&byId.has(e.to)&&e.from!==e.to),'dangling/self edge');
  const seen=new Set([root.id]);for(let i=0;i<nodes.length;i++)for(const e of edges){if(seen.has(e.from)||seen.has(e.to)){seen.add(e.from);seen.add(e.to);}}
  assert.equal(seen.size,40,'not one connected graph');
@@ -109,7 +109,7 @@ function preflight(){
  assert(lead.details[0].includes('Белгородская область (Воронежская в анкете)')&&lead.details[1].includes('Станично-Луганском районе Ворошиловградской области'));
  assert(!grandfather.details.some(x=>x.startsWith('Дата смерти: 20 декабря')),'old death date must be rejected');
  assert.equal(nodes.filter(n=>n.entityType==='HISTORICAL_CANDIDATE').length,1);
- return {persons:22,hypotheses:3,unknownSlots:15,edges:39,privacy:'PASS_SCOPED_PUBLIC_FIELDS'};
+ return {persons:23,hypotheses:3,unknownSlots:14,edges:40,privacy:'PASS_SCOPED_PUBLIC_FIELDS'};
 }
 async function waitPublished(){
  const end=Date.now()+150000;
@@ -205,7 +205,7 @@ async function closePreserves(page){
 async function detailDelta(page,withShot){
  // A previously collapsed known ancestor can be found by full name and centered.
  await page.locator('[data-panel="people"]').click();
- assert.equal(await page.locator('#people-list .list-card').count(),25,'unknown positions must not count in family list');
+ assert.equal(await page.locator('#people-list .list-card').count(),26,'unknown positions must not count in family list');
  await page.locator('#toggle-mother').click();assert.equal(await page.locator('#toggle-mother').getAttribute('aria-expanded'),'false');
  await page.locator('#panel-close').click();
  await searchOpen(page,ancestor);
@@ -375,9 +375,9 @@ async function run(browser,w,h,mobile){
   await page.waitForFunction(expected=>window.publicTreeController&&document.querySelectorAll('.tree-person').length===expected,nodes.length);
   assert.equal(await page.locator('.tree-person[data-status="UNKNOWN_IDENTITY"]:not([hidden])').count(),0);
   const initial=await page.evaluate(()=>publicTreeController.getView());
-  assert.equal(initial.availableIds.length,25,'25 identities logically available, slots excluded');
+  assert.equal(initial.availableIds.length,26,'26 identities logically available, slots excluded');
   assert.equal(await page.locator('.tree-person:not([hidden])').count(),initial.visibleIds.length,'base identity rendering');
-  assert([3,25].includes(initial.visibleIds.length),'unexpected initial view subset');
+  assert([3,26].includes(initial.visibleIds.length),'unexpected initial view subset');
   await assertStats(page);
   const title=await card(page,grandfather.id).locator('.tree-person-name').textContent();
   assert.equal(title.trim(),grandfather.name,'full name in card');
@@ -395,17 +395,17 @@ async function run(browser,w,h,mobile){
    if((w===360&&h===812)||(w===412&&h===915))sample('v11-'+w+'x'+h,await page.screenshot({animations:'disabled',type:'jpeg',quality:68}));
   }
   await page.locator('#fit-view').click();audit=await visualAudit(page);assertVisual(audit);
-  assert.equal(await page.locator('.tree-person:not([hidden])').count(),25,'full tree hides or counts unknown slots');
+  assert.equal(await page.locator('.tree-person:not([hidden])').count(),26,'full tree hides or counts unknown slots');
   assert.equal((await page.evaluate(()=>publicTreeController.getView())).viewMode,'full');
   assert(audit.boxes.every(b=>inside(b,audit.stage)),'changed layout fit clips visible card');
- await edgeStyleAudit(page,'FAMILY_REPORTED',21,null);
+ await edgeStyleAudit(page,'FAMILY_REPORTED',23,null);
  await edgeStyleAudit(page,'HYPOTHESIS',3,[8,7]);
   if(!mobile)sample('v11-desktop',await page.screenshot({animations:'disabled',type:'jpeg',quality:68}));
   const candidateCheck=(mobile&&h>w&&[360,393,412].includes(w))?await candidateMobile(page,w,h):'NOT_RUN_OTHER_VIEWPORT';
   const details=(w===412&&h===915)?await detailDelta(page,true):'NOT_RUN_REPRESENTATIVE_ONLY';
   const gestureDelta=(w===412&&h===915)?await touchHomeDelta(page):'NOT_RUN_REPRESENTATIVE_ONLY';
   assert.equal(errors.length,0,errors.join('; '));assert.equal(outside.length,0,'unexpected network requests');
-  checks.push({width:w,height:h,mobileEmulated:mobile,loadMs:Date.now()-start,horizontalOverflow:0,overlaps:0,clippedNames:0,controls:'PASS',homePortrait:pose,fit:'PASS',initialUnknownHidden:15,confidenceLegend,confidenceEdges:'PASS_REPORTED_AND_HYPOTHESIS',deltaDetails:details,candidateCheck,gestureDelta,externalRequests:0,jsErrors:0});
+  checks.push({width:w,height:h,mobileEmulated:mobile,loadMs:Date.now()-start,horizontalOverflow:0,overlaps:0,clippedNames:0,controls:'PASS',homePortrait:pose,fit:'PASS',initialUnknownHidden:data.stats.unknownPositions,confidenceLegend,confidenceEdges:'PASS_REPORTED_AND_HYPOTHESIS',deltaDetails:details,candidateCheck,gestureDelta,externalRequests:0,jsErrors:0});
  }finally{await page.close();}
 }
 (async()=>{const preflightResult=preflight();
@@ -417,6 +417,6 @@ async function run(browser,w,h,mobile){
  const reused=reusePrior?{run:51733105102,commit:'187e7ba7425c33974db2a0e75550778da3528723',reason:'8 layout checks already PASS before grammatical assertion failure; runtime hashes byte-identical',layouts:sizes.slice(0,4).flatMap(([w,h])=>[[w,h],[h,w]])}:null;
  const browser=await chromium.launch(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE?{executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE,headless:true}:{channel:'chrome',headless:true});
  try{for(const [w,h] of checkedSizes){await run(browser,w,h,true);await run(browser,h,w,true);}await run(browser,1365,768,false);
- console.log('MOBILE_QA_RESULT '+JSON.stringify({status:'PASS',version:'V1.2.4',preflight:preflightResult,publishedHashes:hashes,reused,checks,realAndroid:'NOT_RUN',scope:'delta only'}));
+ console.log('MOBILE_QA_RESULT '+JSON.stringify({status:'PASS',version:'V1.2.5',preflight:preflightResult,publishedHashes:hashes,reused,checks,realAndroid:'NOT_RUN',scope:'delta only'}));
  }finally{await browser.close();}
-})().catch(e=>{console.error('MOBILE_QA_RESULT '+JSON.stringify({status:'FAIL',version:'V1.2.4',checks,error:String(e),realAndroid:'NOT_RUN'}));process.exitCode=1;});
+})().catch(e=>{console.error('MOBILE_QA_RESULT '+JSON.stringify({status:'FAIL',version:'V1.2.5',checks,error:String(e),realAndroid:'NOT_RUN'}));process.exitCode=1;});
