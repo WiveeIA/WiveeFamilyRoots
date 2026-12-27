@@ -205,7 +205,7 @@ async function closePreserves(page){
 async function detailDelta(page,withShot){
  // A previously collapsed known ancestor can be found by full name and centered.
  await page.locator('[data-panel="people"]').click();
- assert.equal(await page.locator('#people-list .list-card').count(),25,'unknown positions must not count in family list');
+ assert.equal(await page.locator('#people-list .list-card').count(),26,'unknown positions must not count in family list');
  await page.locator('#toggle-mother').click();assert.equal(await page.locator('#toggle-mother').getAttribute('aria-expanded'),'false');
  await page.locator('#panel-close').click();
  await searchOpen(page,ancestor);
@@ -375,9 +375,9 @@ async function run(browser,w,h,mobile){
   await page.waitForFunction(expected=>window.publicTreeController&&document.querySelectorAll('.tree-person').length===expected,nodes.length);
   assert.equal(await page.locator('.tree-person[data-status="UNKNOWN_IDENTITY"]:not([hidden])').count(),0);
   const initial=await page.evaluate(()=>publicTreeController.getView());
-  assert.equal(initial.availableIds.length,25,'25 identities logically available, slots excluded');
+  assert.equal(initial.availableIds.length,26,'26 identities logically available, slots excluded');
   assert.equal(await page.locator('.tree-person:not([hidden])').count(),initial.visibleIds.length,'base identity rendering');
-  assert([3,25].includes(initial.visibleIds.length),'unexpected initial view subset');
+  assert([3,26].includes(initial.visibleIds.length),'unexpected initial view subset');
   await assertStats(page);
   const title=await card(page,grandfather.id).locator('.tree-person-name').textContent();
   assert.equal(title.trim(),grandfather.name,'full name in card');
@@ -395,7 +395,7 @@ async function run(browser,w,h,mobile){
    if((w===360&&h===812)||(w===412&&h===915))sample('v11-'+w+'x'+h,await page.screenshot({animations:'disabled',type:'jpeg',quality:68}));
   }
   await page.locator('#fit-view').click();audit=await visualAudit(page);assertVisual(audit);
-  assert.equal(await page.locator('.tree-person:not([hidden])').count(),25,'full tree hides or counts unknown slots');
+  assert.equal(await page.locator('.tree-person:not([hidden])').count(),26,'full tree hides or counts unknown slots');
   assert.equal((await page.evaluate(()=>publicTreeController.getView())).viewMode,'full');
   assert(audit.boxes.every(b=>inside(b,audit.stage)),'changed layout fit clips visible card');
  await edgeStyleAudit(page,'FAMILY_REPORTED',23,null);
