@@ -405,7 +405,7 @@ async function run(browser,w,h,mobile){
   const details=(w===412&&h===915)?await detailDelta(page,true):'NOT_RUN_REPRESENTATIVE_ONLY';
   const gestureDelta=(w===412&&h===915)?await touchHomeDelta(page):'NOT_RUN_REPRESENTATIVE_ONLY';
   assert.equal(errors.length,0,errors.join('; '));assert.equal(outside.length,0,'unexpected network requests');
-  checks.push({width:w,height:h,mobileEmulated:mobile,loadMs:Date.now()-start,horizontalOverflow:0,overlaps:0,clippedNames:0,controls:'PASS',homePortrait:pose,fit:'PASS',initialUnknownHidden:15,confidenceLegend,confidenceEdges:'PASS_REPORTED_AND_HYPOTHESIS',deltaDetails:details,candidateCheck,gestureDelta,externalRequests:0,jsErrors:0});
+  checks.push({width:w,height:h,mobileEmulated:mobile,loadMs:Date.now()-start,horizontalOverflow:0,overlaps:0,clippedNames:0,controls:'PASS',homePortrait:pose,fit:'PASS',initialUnknownHidden:data.stats.unknownPositions,confidenceLegend,confidenceEdges:'PASS_REPORTED_AND_HYPOTHESIS',deltaDetails:details,candidateCheck,gestureDelta,externalRequests:0,jsErrors:0});
  }finally{await page.close();}
 }
 (async()=>{const preflightResult=preflight();
